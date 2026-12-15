@@ -1,11 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { sfx } from '../lib/sound';
 
 export default function NotFound() {
   const navigate = useNavigate();
   const dodged = useRef(false);
   const [moved, setMoved] = useState(false);
+  useEffect(() => sfx.boing(), []);
   return (
     <section className="page flex flex-1 flex-col items-center justify-center py-16 text-center">
       <p className="font-mono text-xs tracking-[0.2em] text-amber">ERROR 404</p>
@@ -17,6 +19,7 @@ export default function NotFound() {
           if (event.pointerType !== 'mouse' || dodged.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches || event.currentTarget === document.activeElement) return;
           dodged.current = true;
           setMoved(true);
+          sfx.boing();
         }} onClick={() => navigate('/')}><ArrowLeft size={16} aria-hidden="true" /> Back to safety</button>
       </div>
       <p className="mt-2 min-h-5 text-xs text-mute" aria-live="polite">{moved ? 'All right. It will behave now.' : 'The exit is mostly trustworthy.'}</p>

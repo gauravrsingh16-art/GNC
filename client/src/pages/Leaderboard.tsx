@@ -23,6 +23,7 @@ export default function Leaderboard() {
             <button
               key={t.id}
               aria-pressed={period === t.id}
+              data-sound="tab"
               onClick={() => setPeriod(t.id)}
               className={`h-8 rounded px-3 text-sm ${period === t.id ? 'bg-amber font-semibold text-ink' : 'text-mute hover:text-slate-100'}`}
             >

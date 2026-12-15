@@ -1,3 +1,4 @@
+import { sfx } from '../../../lib/sound';
 import type { Troll } from '../types';
 
 export const fakeGameOver: Troll = {
@@ -12,10 +13,12 @@ export const fakeGameOver: Troll = {
   apply({ scene }) {
     scene.frozen = true;
     scene.showOverlay({ kind: 'lose', title: 'Game Over', sub: 'You are out of lives.' });
-    scene.after(1500, () =>
-      scene.showOverlay({ kind: 'lose', title: 'Nope, you still have lives', sub: 'Back to work.' }),
-    );
+    scene.after(1500, () => {
+      sfx.recordScratch();
+      scene.showOverlay({ kind: 'lose', title: 'Nope, you still have lives', sub: 'Back to work.' });
+    });
     scene.after(2500, () => {
+      sfx.respawn();
       scene.showOverlay(null);
       scene.frozen = false;
       scene.grantInvulnerability(1500);

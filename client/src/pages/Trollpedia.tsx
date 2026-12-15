@@ -48,7 +48,7 @@ export default function Trollpedia() {
           const Icon = entry?.icon ?? EyeOff;
           const count = common?.trollId === troll.id && Number.isFinite(common.count) && common.count >= 0 ? common.count : undefined;
           return (
-            <button key={troll.id} type="button" onClick={() => toggle(troll.id)} aria-expanded={open} aria-label={open ? `${troll.name}. Hide details` : `Reveal mystery troll ${index + 1}`} className="troll-card h-60 w-full rounded-md border border-line bg-panel text-left transition-colors hover:border-slate-500">
+            <button key={troll.id} type="button" data-sound="flip" onClick={() => toggle(troll.id)} aria-expanded={open} aria-label={open ? `${troll.name}. Hide details` : `Reveal mystery troll ${index + 1}`} className="troll-card h-60 w-full rounded-md border border-line bg-panel text-left transition-colors hover:border-slate-500">
               <span className="troll-card-inner">
                 <span className="troll-card-face p-5" aria-hidden={open}>
                   <span className="flex items-center justify-between font-mono text-[10px] tracking-widest text-mute"><span>FILE {String(index + 1).padStart(2, '0')}</span><CircleHelp size={16} /></span>

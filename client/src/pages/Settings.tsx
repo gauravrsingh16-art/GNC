@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAudioSettings } from '../components/SoundButton';
 import { fireUiTroll } from '../game/trolls/registry';
-import { settings } from '../lib/settings';
+import { setMuted, setVolume } from '../lib/audio';
 import { sfx } from '../lib/sound';
 
 function Toggle({ id, label, hint, on, onChange }: { id: string; label: string; hint: string; on: boolean; onChange: () => void }) {
@@ -12,6 +13,7 @@ function Toggle({ id, label, hint, on, onChange }: { id: string; label: string; 
       </div>
       <button
         role="switch"
+        data-sound="toggle"
         aria-checked={on}
         aria-labelledby={id}
         onClick={onChange}
@@ -23,8 +25,41 @@ function Toggle({ id, label, hint, on, onChange }: { id: string; label: string; 
   );
 }
 
+interface SliderProps {
+  id: string;
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  onDone?: () => void;
+}
+
+function Slider({ id, label, value, onChange, onDone }: SliderProps) {
+  return (
+    <div className="flex items-center justify-between gap-6 p-4">
+      <label htmlFor={id} className="font-medium">
+        {label}
+      </label>
+      <div className="flex items-center gap-2">
+        <input
+          id={id}
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          onPointerUp={onDone}
+          onKeyUp={onDone}
+          className="w-32 cursor-pointer accent-amber sm:w-48"
+        />
+        <span className="w-12 text-right font-mono text-sm tabular-nums text-mute">{value}%</span>
+      </div>
+    </div>
+  );
+}
+
 export default function Settings() {
-  const [sound, setSound] = useState(settings.sound);
+  const audio = useAudioSettings();
   const [disabled, setDisabled] = useState(false);
   const [caught, setCaught] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>();
@@ -37,14 +72,15 @@ export default function Settings() {
         <Toggle
           id="sound"
           label="Sound"
-          hint="Effects for coins, hits and tricks"
-          on={sound}
+          hint={audio.muted ? 'Everything is muted' : 'Music and effects are on'}
+          on={!audio.muted}
           onChange={() => {
-            settings.sound = !sound;
-            setSound(!sound);
-            if (!sound) sfx.coin();
+            setMuted(!audio.muted);
+            sfx.toggle(); // heard when turning sound on
           }}
         />
+        <Slider id="music" label="Music volume" value={audio.music} onChange={(v) => setVolume('music', v)} />
+        <Slider id="effects" label="Effects volume" value={audio.effects} onChange={(v) => setVolume('effects', v)} onDone={sfx.gem} />
         <Toggle
           id="troll"
           label="Disable Troll Mode"

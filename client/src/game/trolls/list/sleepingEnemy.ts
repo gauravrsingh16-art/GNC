@@ -1,3 +1,4 @@
+import { sfx } from '../../../lib/sound';
 import type { Troll } from '../types';
 
 export const sleepingEnemy: Troll = {
@@ -14,7 +15,9 @@ export const sleepingEnemy: Troll = {
   apply({ scene }) {
     const enemy = scene.nearestEnemy();
     enemy.asleep = true;
+    if (scene.boss) sfx.bossStunned();
     scene.trollAfter(3000, () => {
+      sfx.alert();
       enemy.asleep = false;
       enemy.speedMul = 2;
     });

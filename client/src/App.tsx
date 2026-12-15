@@ -1,7 +1,10 @@
-import { lazy, Suspense } from 'react';
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { BookOpen, Gamepad2, Settings as Cog, Trophy, User } from 'lucide-react';
+import { SoundButton } from './components/SoundButton';
 import { TrollToast } from './components/TrollToast';
+import { music } from './lib/music';
+import { sfx } from './lib/sound';
 import Home from './pages/Home';
 import Leaderboard from './pages/Leaderboard';
 import Settings from './pages/Settings';
@@ -22,6 +25,15 @@ const links = [
 ];
 
 export default function App() {
+  const { pathname } = useLocation();
+  const lastPath = useRef(pathname);
+  // Menu music everywhere except in a run, where the game picks the track.
+  useEffect(() => {
+    if (pathname !== '/play') music.play('menu');
+    if (pathname !== lastPath.current) sfx.page();
+    lastPath.current = pathname;
+  }, [pathname]);
+
   return (
     <div className="flex min-h-screen flex-col">
       <RouteMetadata />
@@ -41,9 +53,10 @@ export default function App() {
               }
             >
               <Icon size={16} />
-              <span className="hidden sm:inline">{label}</span>
+              <span className="hidden md:inline">{label}</span>
             </NavLink>
           ))}
+          <SoundButton />
         </nav>
       </header>
       <main className="flex flex-1 flex-col">

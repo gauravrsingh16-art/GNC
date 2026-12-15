@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { MAX_LEVEL, MAX_LIVES, type LevelDTO } from '../../../shared/types';
 import { PLAYER_SPEED } from '../../../shared/levels';
+import { music, type TrackName } from '../lib/music';
 import { sfx } from '../lib/sound';
 import { BOSS_CORES, BOSS_LEVEL, BOSS_MIN_LIVES } from './boss';
 import { BossFight } from './BossFight';
@@ -95,6 +96,7 @@ export class GameScene extends Phaser.Scene {
   private stunMs = 0;
   private enemyHoldMs = 0;
   private lastSecond = -1;
+  private heartbeatIn = 0; // sound only
   private mazeLayer: Phaser.GameObjects.Container;
   private flames: Phaser.GameObjects.Particles.ParticleEmitter;
   private sparks: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -160,11 +162,14 @@ export class GameScene extends Phaser.Scene {
     this.want = this.controlsReversed ? OPPOSITE[dir] : dir;
     // Turning back is allowed mid-tile, which keeps the controls responsive.
     if (this.player.moving && this.want === OPPOSITE[this.player.dir]) this.player.reverse();
+    const { tx, ty, moving } = this.player;
+    if (!moving && !this.walkable(tx + DIRS[this.want].x, ty + DIRS[this.want].y)) sfx.bump();
   }
 
   setPaused(paused: boolean) {
     if (this.state !== 'running' || paused === this.isPaused) return;
     this.isPaused = paused;
+    music.setPaused(paused);
     if (paused) this.tweens.pauseAll();
     else this.tweens.resumeAll();
     bus.emit('paused', paused);
@@ -220,6 +225,12 @@ export class GameScene extends Phaser.Scene {
     this.dropIn();
     this.emitHud();
 
+    music.play(this.isBoss ? 'boss' : (`level${Math.min(index + 1, MAX_LEVEL)}` as TrackName));
+    if (this.isBoss) {
+      sfx.siren();
+      sfx.roar(0.95);
+    }
+
     this.frozen = true;
     this.showOverlay(
       this.isBoss
@@ -245,7 +256,7 @@ export class GameScene extends Phaser.Scene {
   private completeLevel() {
     this.state = 'ended';
     this.trolls.clearActive();
-    sfx.win();
+    music.jingle('levelComplete');
     if (this.levelIndex < this.levels.length - 1) {
       bus.emit('level:complete', { level: this.levelIndex + 1, score: this.score });
     } else {
@@ -283,13 +294,14 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.flash(260, 255, 70, 60);
     this.emitHud();
     if (this.lives <= 0) {
-      sfx.lose();
+      music.jingle('gameOver');
       this.endRun(false);
       return;
     }
     this.resetPositions();
     this.grantInvulnerability(1500);
-    this.trolls.trigger('onDeath');
+    sfx.enemyHome();
+    if (!this.trolls.trigger('onDeath')) sfx.respawn();
   }
 
   // ---------- Main loop ----------
@@ -301,20 +313,25 @@ export class GameScene extends Phaser.Scene {
     if (this.frozen) return this.syncViews(time);
 
     this.durationMs += dt;
+    if (Math.floor(this.invulnMs / 220) > Math.floor((this.invulnMs - dt) / 220) && this.invulnMs > 0) sfx.blink();
     this.invulnMs = Math.max(0, this.invulnMs - dt);
     this.stunMs = Math.max(0, this.stunMs - dt);
+    if (this.enemyHoldMs > 0 && this.enemyHoldMs <= dt) sfx.alert(); // the chase is on
     this.enemyHoldMs = Math.max(0, this.enemyHoldMs - dt);
     this.trolls.update(dt);
 
     const sec = dt / 1000;
     if (this.autoplay) steer(this);
+    const wasMoving = this.player.moving;
     this.player.advance(PLAYER_SPEED * sec, () => this.choosePlayerDir(), () => this.onPlayerArrive());
+    if (wasMoving && !this.player.moving && this.stunMs === 0 && !this.isHalted()) sfx.bump();
     if (!this.isHalted()) this.updateFleeing(dt);
     if (this.isHalted()) return this.syncViews(time);
     if (this.enemyHoldMs === 0) this.enemies.forEach((e) => this.updateEnemy(e, sec));
     this.boss?.update(dt);
     if (this.isHalted()) return this.syncViews(time);
     this.syncViews(time);
+    this.updateHeartbeat(dt);
     this.checkCaught();
 
     const s = Math.floor(this.durationMs / 1000);
@@ -322,6 +339,19 @@ export class GameScene extends Phaser.Scene {
       this.lastSecond = s;
       this.emitHud();
     }
+  }
+
+  // A soft heartbeat that speeds up as the nearest awake enemy closes in.
+  private updateHeartbeat(dt: number) {
+    this.heartbeatIn -= dt;
+    if (this.heartbeatIn > 0) return;
+    const gap = Math.min(99, ...this.enemies.filter((e) => !e.asleep).map((e) => this.distToPlayer(e.tile)));
+    this.heartbeatIn = gap <= 6 ? 340 + gap * 100 : 250;
+    if (gap <= 6) sfx.heartbeat(1 - gap / 6);
+  }
+
+  private walkable(x: number, y: number) {
+    return this.isFloor(x, y) || this.openWalls.has(key(x, y));
   }
 
   private isHalted() {
@@ -335,7 +365,7 @@ export class GameScene extends Phaser.Scene {
       if (!d) continue;
       const x = this.player.tx + DIRS[d].x;
       const y = this.player.ty + DIRS[d].y;
-      if (!this.isFloor(x, y) && !this.openWalls.has(key(x, y))) continue;
+      if (!this.walkable(x, y)) continue;
       if (this.blockers.get(key(x, y))?.()) return null;
       return d;
     }
@@ -344,8 +374,10 @@ export class GameScene extends Phaser.Scene {
 
   private onPlayerArrive(): boolean {
     const k = key(this.player.tx, this.player.ty);
+    if (this.openWalls.has(k)) sfx.shimmer();
     this.openWalls.get(k)?.();
     const item = this.items.get(k);
+    if (!item) sfx.step();
     if (item) this.pickup(item);
     return !this.isHalted();
   }
@@ -361,12 +393,19 @@ export class GameScene extends Phaser.Scene {
       duration: 170,
       onComplete: () => item.view.destroy(),
     });
-    if (item.kind === 'coin') sfx.coin();
-    else sfx.gem();
+    // Cores sound different when real or fake, and the fake gem has its own sound, see below.
+    if (item.kind === 'gem' && !item.trollId) {
+      sfx.gem();
+      music.lift(5000);
+    } else if (item.kind === 'coin' || item.kind === 'speed') sfx.coin();
 
     if (item.kind === 'core') {
       const decoy = item.trollId && this.trolls.trigger('onPickup', item);
-      if (!decoy) this.hitBoss();
+      if (!decoy) {
+        sfx.core();
+        music.lift(3000);
+        this.hitBoss();
+      }
       return;
     }
 
@@ -402,6 +441,7 @@ export class GameScene extends Phaser.Scene {
   private hitBoss() {
     this.collected++;
     this.score += 50;
+    sfx.bossHit();
     this.boss.damage(100 / BOSS_CORES);
     this.emitHud();
     this.cameras.main.shake(140, 0.005);
@@ -423,7 +463,8 @@ export class GameScene extends Phaser.Scene {
     this.frozen = true;
     this.trolls.clearActive();
     this.boss.fall();
-    sfx.win();
+    sfx.explosion();
+    music.jingle('victory');
     const { x, y } = this.enemies[0].view;
     [COLORS.amber, COLORS.flame, COLORS.gem, COLORS.danger, COLORS.amber].forEach((tint, i) =>
       this.after(i * 150, () => {
@@ -582,7 +623,7 @@ export class GameScene extends Phaser.Scene {
 
   stunPlayer(ms: number) {
     this.stunMs = ms;
-    sfx.bump();
+    sfx.thud();
     this.cameras.main.shake(90, 0.004);
   }
 

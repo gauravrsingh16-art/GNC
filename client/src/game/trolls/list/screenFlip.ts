@@ -1,3 +1,4 @@
+import { sfx } from '../../../lib/sound';
 import type { Troll } from '../types';
 
 export const screenFlip: Troll = {
@@ -15,6 +16,7 @@ export const screenFlip: Troll = {
     scene.rotateView(180);
   },
   revert({ scene }) {
+    sfx.flip();
     scene.rotateView(0);
   },
 };

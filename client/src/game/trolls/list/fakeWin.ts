@@ -1,3 +1,4 @@
+import { sfx } from '../../../lib/sound';
 import type { Troll } from '../types';
 
 export const fakeWin: Troll = {
@@ -15,6 +16,7 @@ export const fakeWin: Troll = {
     scene.frozen = true;
     scene.showOverlay({ kind: 'win', title: 'You Win', sub: 'Every item collected. Flawless work.' });
     scene.after(1700, () => {
+      sfx.recordScratch();
       scene.showOverlay({ kind: 'win', title: 'Just kidding', sub: 'There is one more coin out there.' });
       const spot =
         scene.randomTile((p) => scene.distToPlayer(p) >= 8 && scene.distToPlayer(p) < 99) ??

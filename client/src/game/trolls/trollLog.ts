@@ -7,7 +7,7 @@ let fired: string[] = [];
 
 export function recordTroll(troll: Troll) {
   fired.push(troll.id);
-  sfx.troll();
+  sfx.troll(troll.id);
   bus.emit('troll:fired', {
     id: troll.id,
     name: troll.name,

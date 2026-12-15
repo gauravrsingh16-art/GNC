@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { Enemy, GameScene } from './GameScene';
 import { DIRS, type Dir, type Pt } from './grid';
 import { COLORS, COLS, RENDER_SCALE, ROWS, TILE } from './theme';
+import { music } from '../lib/music';
 import { sfx } from '../lib/sound';
 
 const FIREBALL_EVERY = 3500;
@@ -97,7 +98,8 @@ export class BossFight {
     this.reset();
     const { scene } = this;
     scene.frozen = true;
-    sfx.roar();
+    sfx.roar(0);
+    if (next === 3) music.play('bossFinal');
     scene.cameras.main.shake(450, 0.01);
     scene.showOverlay({ kind: 'intro', title: `PHASE ${next}`, sub: PHASE_HINTS[next] });
     scene.after(1000, () => {
@@ -113,6 +115,7 @@ export class BossFight {
     this.fireballs = [];
     this.slam?.view.destroy();
     this.slam = null;
+    sfx.cancelSlamWarning();
     this.fireIn = 2000;
     this.slamIn = 1500;
   }
@@ -128,13 +131,14 @@ export class BossFight {
     this.hp = hp;
     this.scene.emitHud();
     this.scene.cameras.main.shake(450, 0.01);
-    sfx.roar();
+    sfx.roar(0.3);
     this.aura.start();
     this.scene.tweens.add({ targets: this.boss.body, angle: 0, alpha: 1, duration: 600, ease: 'Back.easeOut' });
   }
 
   // A short speech bubble that follows him.
   say(text: string) {
+    sfx.taunt(text);
     this.bubble?.destroy();
     const { add } = this.scene;
     const label = add
@@ -200,7 +204,7 @@ export class BossFight {
     if (!dir) return false;
     const view = this.scene.addToLevel(this.scene.add.image(px(from.x), px(from.y), 'fire').setDisplaySize(34, 34));
     this.fireballs.push({ x: from.x, y: from.y, dir, view });
-    sfx.fire();
+    sfx.fireball();
     return true;
   }
 
@@ -213,6 +217,7 @@ export class BossFight {
       this.scene.flame(px(f.x), px(f.y));
       if (!this.scene.isFloor(Math.round(f.x + d.x * 0.4), Math.round(f.y + d.y * 0.4))) {
         this.scene.flame(px(f.x), px(f.y), 8);
+        sfx.fireballHit();
         f.view.destroy();
         this.fireballs = this.fireballs.filter((o) => o !== f);
       } else if (this.distance(f) < 0.55 && this.scene.hurtPlayer()) {
@@ -245,7 +250,7 @@ export class BossFight {
     const view = this.scene.addToLevel(add.container(px(at.x), px(at.y), [fill, edge, arrows]), true);
     this.slam = { ...at, left: SLAM_WARNING, view, fill };
     this.slamIn = SLAM_EVERY;
-    sfx.warn();
+    sfx.slamWarning();
   }
 
   // Returns true if the player was hit.

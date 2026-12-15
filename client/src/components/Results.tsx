@@ -4,6 +4,7 @@ import { Check, RotateCcw, TriangleAlert, Trophy } from 'lucide-react';
 import type { RunEnd } from '../game/events';
 import { trollName } from '../game/trolls/registry';
 import { api, fmtTime } from '../lib/api';
+import { music } from '../lib/music';
 import { settings } from '../lib/settings';
 
 export const countTrolls = (ids: string[]) => {
@@ -26,6 +27,7 @@ export function Results({ result, boss, practice, demo, trolls, onAgain }: RunEn
     }
   };
   useEffect(() => {
+    music.play('menu');
     if (!practice) submit();
   }, []);
 

@@ -1,3 +1,4 @@
+import { sfx } from '../../../lib/sound';
 import type { Troll } from '../types';
 
 export const fakeDefeat: Troll = {
@@ -16,6 +17,7 @@ export const fakeDefeat: Troll = {
     scene.playVictory();
     scene.after(900, () => scene.showOverlay({ kind: 'win', title: 'YOU WIN', sub: 'The Troll King has fallen.' }));
     scene.after(2700, () => {
+      sfx.recordScratch();
       scene.showOverlay({ kind: 'intro', title: 'Did you really think it was that easy?', sub: 'One more core to go' });
       scene.boss.revive(10);
       reveal('fake-defeat');

@@ -17,6 +17,7 @@ export function DPad() {
         <button
           key={dir}
           aria-label={`Move ${dir}`}
+          data-sound="none"
           className={`flex h-14 w-14 items-center justify-center rounded-md border border-line bg-panel active:border-amber active:text-amber ${cell}`}
           onPointerDown={(e) => {
             e.preventDefault();

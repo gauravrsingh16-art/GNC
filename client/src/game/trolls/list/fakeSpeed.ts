@@ -1,3 +1,4 @@
+import { music } from '../../../lib/music';
 import type { Troll } from '../types';
 
 export const fakeSpeed: Troll = {
@@ -18,9 +19,11 @@ export const fakeSpeed: Troll = {
   },
   canApply: (_ctx, item) => item?.trollId === 'fake-speed',
   apply({ scene }) {
+    music.holdLift(true);
     scene.enemyBoost = true; // capped just below player speed, so it is always survivable
   },
   revert({ scene }) {
+    music.holdLift(false);
     scene.enemyBoost = false;
   },
 };
