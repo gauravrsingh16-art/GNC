@@ -9,7 +9,7 @@ export const BOSS_LEVEL: LevelDTO = {
   number: 4,
   name: 'THE TROLL KING',
   enemyCount: 1,
-  enemySpeed: 4.2, // the player moves at 6.6
+  enemySpeed: 4.62, // the player moves at 6.6
   layout: [
     '#####################',
     '#                   #',

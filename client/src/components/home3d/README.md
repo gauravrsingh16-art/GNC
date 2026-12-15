@@ -6,20 +6,7 @@ loaded with `React.lazy` when the frame is near the viewport and the browser is 
 
 ## Install
 
-After the application's normal setup, install this directory's locked dependencies:
-
-```sh
-npm ci --prefix client/src/components/home3d
-npm run dev
-```
-
-The manifest and lockfile live here to keep all new files inside `home3d` and avoid
-editing the existing application manifests. `.npmrc` prevents npm from installing
-a second React runtime through peer dependencies; React and React DOM resolve from
-the existing client installation. React 18 types are pinned to match the host app.
-Run the additional install command on a fresh checkout and in CI before building.
-The existing Tailwind source glob also scans this nested dependency directory and
-may print a build-time performance warning; no Tailwind configuration was changed.
+Nothing extra. The three.js packages are part of `client/package.json`, so `npm run setup` covers them.
 
 ## Rendering budget
 

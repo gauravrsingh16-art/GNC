@@ -4,7 +4,7 @@ import { DIRS, type Dir } from './grid';
 import { COLORS, COLS, RENDER_SCALE, ROWS, TILE } from './theme';
 import { sfx } from '../lib/sound';
 
-const FIREBALL_EVERY = 4000;
+const FIREBALL_EVERY = 3500;
 const FIREBALL_SPEED = 4; // tiles per second, well below the player's 6.6
 const SLAM_EVERY = 8000;
 const SLAM_WARNING = 1200;
