@@ -4,7 +4,7 @@ import { PLAYER_SPEED } from '../../../shared/levels';
 import { sfx } from '../lib/sound';
 import { bus, type Hud, type Overlay } from './events';
 import { bfs, DIR_LIST, DIRS, key, Mover, OPPOSITE, parseLayout, type Dir, type Pt } from './grid';
-import { COLORS, COLS, RENDER_SCALE, ROWS, TILE } from './theme';
+import { COLORS, COLS, RENDER_SCALE, ROWS, TILE, WALL_HEIGHT } from './theme';
 import { TrollManager } from './trolls/TrollManager';
 
 const center = (n: number) => n * TILE + TILE / 2;
@@ -34,6 +34,8 @@ export class Enemy extends Mover {
   asleep = false;
   speedMul = 1;
   view: Phaser.GameObjects.Container;
+  body: Phaser.GameObjects.Container; // hovers above the shadow
+  shadow: Phaser.GameObjects.Image;
   pupils: Phaser.GameObjects.Arc[] = [];
   zzz: Phaser.GameObjects.Text;
   constructor(
@@ -85,8 +87,11 @@ export class GameScene extends Phaser.Scene {
   private stunMs = 0;
   private enemyHoldMs = 0;
   private lastSecond = -1;
-  private wallGfx: Phaser.GameObjects.Graphics;
+  private mazeLayer: Phaser.GameObjects.Container;
+  private sparks: Phaser.GameObjects.Particles.ParticleEmitter;
   private playerView: Phaser.GameObjects.Container;
+  private playerBody: Phaser.GameObjects.Container;
+  private playerShadow: Phaser.GameObjects.Image;
   private visor: Phaser.GameObjects.Rectangle;
   private levelLayer: Phaser.GameObjects.Container;
   private unsubscribe: (() => void)[] = [];
@@ -100,6 +105,7 @@ export class GameScene extends Phaser.Scene {
     cam.setBackgroundColor(COLORS.bg);
     cam.setZoom(RENDER_SCALE);
     cam.centerOn((COLS * TILE) / 2, (ROWS * TILE) / 2);
+    this.makeTextures();
     this.trolls = new TrollManager(this);
 
     this.input.keyboard.on('keydown', (e: KeyboardEvent) => this.onKey(e));
@@ -161,19 +167,21 @@ export class GameScene extends Phaser.Scene {
 
     this.levelLayer?.destroy(true);
     this.levelLayer = this.add.container(0, 0);
-    this.wallGfx = this.add.graphics();
-    this.levelLayer.add(this.wallGfx);
+    this.mazeLayer = this.add.container(0, 0);
+    this.levelLayer.add(this.mazeLayer);
 
     parsed.coins.forEach((p) => this.addItem('coin', p, { counts: true }));
     parsed.gems.forEach((p) => this.addItem('gem', p, { counts: true }));
     this.buildPlayer();
     this.enemies = parsed.enemies.map((p, i) => this.buildEnemy(p, i));
+    this.buildSparks();
     this.resetPositions();
 
     this.state = 'running';
     this.isPaused = false;
     this.trolls.startLevel();
     this.drawWalls();
+    this.dropIn();
     this.emitHud();
 
     this.frozen = true;
@@ -292,6 +300,7 @@ export class GameScene extends Phaser.Scene {
   private pickup(item: Item) {
     this.items.delete(key(item.x, item.y));
     this.tweens.killTweensOf(item.view);
+    this.burst(item);
     this.tweens.add({
       targets: item.view,
       scale: 2,
@@ -488,11 +497,14 @@ export class GameScene extends Phaser.Scene {
   addItem(kind: Item['kind'], p: Pt, opts: { counts: boolean; trollId?: string }) {
     const view = this.add.container(center(p.x), center(p.y));
     if (kind === 'coin') {
-      view.add(this.add.circle(0, 0, 4, COLORS.amber));
+      view.add(this.makeShadow(13, 7, 6));
+      view.add(this.add.image(0, 0, 'coin').setScale(4 / 14));
     } else if (kind === 'gem') {
+      view.add(this.makeShadow(22, 10, 11));
       view.add(this.add.circle(0, 0, 12, COLORS.amber, 0.14));
       view.add(this.add.rectangle(0, 0, 12, 12, COLORS.gem).setAngle(45).setStrokeStyle(1.5, COLORS.amber));
     } else {
+      view.add(this.makeShadow(22, 10, 11));
       view.add(this.add.circle(0, 0, 14, COLORS.speed, 0.16));
       view.add(this.add.circle(0, 0, 10, COLORS.speed, 0.22));
       view.add(this.add.triangle(0, 0, 0, 0, 12, 7, 0, 14, COLORS.speed));
@@ -561,31 +573,82 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  // Small textures drawn once and reused, so hundreds of items stay cheap to render.
+  private makeTextures() {
+    const shadow = this.textures.createCanvas('shadow', 64, 64);
+    const fade = shadow.context.createRadialGradient(32, 32, 0, 32, 32, 32);
+    fade.addColorStop(0, 'rgba(0,0,0,1)');
+    fade.addColorStop(0.55, 'rgba(0,0,0,0.7)');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    shadow.context.fillStyle = fade;
+    shadow.context.fillRect(0, 0, 64, 64);
+    shadow.refresh();
+
+    const dot = (name: string, color: number) => {
+      const t = this.textures.createCanvas(name, 32, 32);
+      t.context.fillStyle = '#' + color.toString(16).padStart(6, '0');
+      t.context.beginPath();
+      t.context.arc(16, 16, 14, 0, Math.PI * 2);
+      t.context.fill();
+      t.refresh();
+    };
+    dot('coin', COLORS.amber);
+    dot('spark', 0xffffff);
+  }
+
+  private makeShadow(width: number, height: number, y: number) {
+    return this.add.image(0, y, 'shadow').setDisplaySize(width, height).setAlpha(0.85);
+  }
+
+  // Raised walls: a top face, a darker front face below it, and a soft shadow on the floor.
+  // One graphics object per row so rows can drop in separately. Purely visual, tiles stay 32px.
   private drawWalls() {
-    const g = this.wallGfx;
     const solid = (x: number, y: number) => this.walls[y]?.[x] !== false;
     const inset = 4;
-    g.clear();
+    this.mazeLayer.removeAll(true);
+
+    const shade = this.add.graphics();
+    this.mazeLayer.add(shade);
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         if (!this.walls[y][x]) continue;
         const px = x * TILE;
         const py = y * TILE;
-        g.fillStyle(this.openWalls.has(key(x, y)) ? COLORS.fakeWall : COLORS.wall, 1);
-        g.fillRect(px, py, TILE, TILE);
-        g.lineStyle(1.5, COLORS.wallLine, 1);
+        for (let i = 0; i < 6; i++) {
+          shade.fillStyle(0x000000, 0.7 * (1 - i / 6) ** 1.5);
+          if (!solid(x, y + 1)) shade.fillRect(px, py + TILE + i * 2, TILE, 2);
+          if (i < 3 && !solid(x + 1, y)) shade.fillRect(px + TILE + i * 2, py, 2, TILE);
+        }
+      }
+    }
+
+    for (let y = 0; y < ROWS; y++) {
+      const g = this.add.graphics();
+      this.mazeLayer.add(g);
+      for (let x = 0; x < COLS; x++) {
+        if (!this.walls[y][x]) continue;
+        const px = x * TILE;
+        const py = y * TILE;
         const up = solid(x, y - 1);
         const down = solid(x, y + 1);
         const left = solid(x - 1, y);
         const right = solid(x + 1, y);
+        const top = down ? TILE : TILE - WALL_HEIGHT; // height of the top face
+        g.fillStyle(this.openWalls.has(key(x, y)) ? COLORS.fakeWall : COLORS.wall, 1);
+        g.fillRect(px, py, TILE, top);
+        if (!down) {
+          g.fillStyle(COLORS.wallFront, 1);
+          g.fillRect(px, py + top, TILE, WALL_HEIGHT);
+        }
+        g.lineStyle(1.5, COLORS.wallLine, 1);
         const x0 = px + (left ? 0 : inset);
         const x1 = px + TILE - (right ? 0 : inset);
         const y0 = py + (up ? 0 : inset);
-        const y1 = py + TILE - (down ? 0 : inset);
-        if (!up) g.lineBetween(x0, py + inset, x1, py + inset);
-        if (!down) g.lineBetween(x0, py + TILE - inset, x1, py + TILE - inset);
-        if (!left) g.lineBetween(px + inset, y0, px + inset, y1);
-        if (!right) g.lineBetween(px + TILE - inset, y0, px + TILE - inset, y1);
+        const y1 = py + top - (down ? 0 : inset);
+        if (!up) g.lineBetween(x0, y0, x1, y0);
+        if (!down) g.lineBetween(x0, y1, x1, y1);
+        if (!left) g.lineBetween(x0, y0, x0, y1);
+        if (!right) g.lineBetween(x1, y0, x1, y1);
         // Inner corners, where two wall runs meet around a floor tile.
         const corners: [number, number, boolean, boolean][] = [
           [-1, -1, left, up],
@@ -597,16 +660,53 @@ export class GameScene extends Phaser.Scene {
           if (!a || !b || solid(x + sx, y + sy)) continue;
           const ex = sx < 0 ? px : px + TILE;
           const ey = sy < 0 ? py : py + TILE;
-          g.lineBetween(ex - sx * inset, ey, ex - sx * inset, ey - sy * inset);
-          g.lineBetween(ex, ey - sy * inset, ex - sx * inset, ey - sy * inset);
+          // The neighbour's line sits higher when it has a front face below it.
+          const cy = sy < 0 ? ey + inset : ey - WALL_HEIGHT - inset;
+          g.lineBetween(ex - sx * inset, ey, ex - sx * inset, cy);
+          g.lineBetween(ex, cy, ex - sx * inset, cy);
         }
       }
     }
   }
 
+  // Rows fall into place from top to bottom in 0.55s, inside the level intro.
+  private dropIn() {
+    const [shade, ...rows] = this.mazeLayer.list as Phaser.GameObjects.Graphics[];
+    shade.setAlpha(0);
+    this.tweens.add({ targets: shade, alpha: 1, delay: 300, duration: 250 });
+    rows.forEach((row, y) => {
+      const items = this.itemList().filter((i) => i.y === y).map((i) => i.view);
+      const timing = { delay: y * 22, duration: 240 };
+      row.setPosition(0, -36).setAlpha(0);
+      this.tweens.add({ targets: row, y: 0, alpha: 1, ease: 'Cubic.easeOut', ...timing });
+      if (!items.length) return;
+      items.forEach((view) => view.setAlpha(0));
+      this.tweens.add({ targets: items, alpha: 1, ...timing });
+    });
+  }
+
+  private buildSparks() {
+    this.sparks = this.add.particles(0, 0, 'spark', {
+      speed: { min: 35, max: 105 },
+      lifespan: { min: 180, max: 340 },
+      scale: { start: 0.16, end: 0 },
+      alpha: { start: 1, end: 0.2 },
+      emitting: false,
+    });
+    this.levelLayer.add(this.sparks);
+  }
+
+  private burst(item: Item) {
+    const tint = { coin: COLORS.amber, gem: COLORS.gem, speed: COLORS.speed }[item.kind];
+    this.sparks.setParticleTint(tint);
+    this.sparks.explode(item.kind === 'coin' ? 6 : 14, item.view.x, item.view.y);
+  }
+
   private buildPlayer() {
     this.visor = this.add.rectangle(4, 0, 12, 6, COLORS.ink);
-    this.playerView = this.add.container(0, 0, [this.add.circle(0, 0, 11, COLORS.amber), this.visor]);
+    this.playerBody = this.add.container(0, 0, [this.add.circle(0, 0, 11, COLORS.amber), this.visor]);
+    this.playerShadow = this.makeShadow(26, 12, 11);
+    this.playerView = this.add.container(0, 0, [this.playerShadow, this.playerBody]);
     this.levelLayer.add(this.playerView);
   }
 
@@ -623,7 +723,9 @@ export class GameScene extends Phaser.Scene {
       .text(8, -24, 'zzz', { fontFamily: '"JetBrains Mono Variable", monospace', fontSize: '12px', color: '#f5f7fb' })
       .setResolution(RENDER_SCALE * 2)
       .setVisible(false);
-    e.view = this.add.container(0, 0, [body, ...whites, ...e.pupils, e.zzz]);
+    e.body = this.add.container(0, 0, [body, ...whites, ...e.pupils, e.zzz]);
+    e.shadow = this.makeShadow(28, 12, 13);
+    e.view = this.add.container(0, 0, [e.shadow, e.body]);
     this.levelLayer.add(e.view);
     return e;
   }
@@ -632,6 +734,10 @@ export class GameScene extends Phaser.Scene {
     const p = this.player.pos;
     this.playerView.setPosition(center(p.x), center(p.y));
     this.playerView.setAlpha(this.invulnMs > 0 && Math.floor(this.invulnMs / 110) % 2 ? 0.3 : 1);
+    // Bounce while moving. The shadow shrinks as the body lifts.
+    const lift = this.player.moving ? Math.abs(Math.sin(time / 95)) : 0;
+    this.playerBody.setY(-lift * 3);
+    this.playerShadow.setDisplaySize(26 - lift * 5, 12 - lift * 2.5);
     if (this.player.dir) {
       const d = DIRS[this.player.dir];
       this.visor.setPosition(d.x * 4, d.y * 4);
@@ -640,6 +746,10 @@ export class GameScene extends Phaser.Scene {
       const q = e.pos;
       const jitter = e.speedMul > 1 ? Math.sin(time / 18) * 1.2 : 0;
       e.view.setPosition(center(q.x) + jitter, center(q.y));
+      // Gentle hover, grounded while asleep.
+      const height = e.asleep ? 0 : 0.5 + 0.5 * Math.sin(time / 280 + e.index * 2);
+      e.body.setY(-height * 4);
+      e.shadow.setDisplaySize(28 - height * 7, 12 - height * 3);
       e.zzz.setVisible(e.asleep);
       const d = e.dir ? DIRS[e.dir] : { x: 0, y: 0 };
       e.pupils.forEach((pupil, i) => {
