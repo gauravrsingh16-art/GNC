@@ -25,7 +25,7 @@ export interface GameResult {
 export interface RunEnd {
   result: GameResult;
   boss: boolean; // the run ended in the boss arena
-  practice: boolean; // started with Shift+B, never saved
+  practice: boolean; // AI demo or boss practice, never saved
 }
 
 export interface Overlay {

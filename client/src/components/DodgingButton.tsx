@@ -9,12 +9,13 @@ export function DodgingButton({ onClick, children }: { onClick: () => void; chil
   const ref = useRef<HTMLButtonElement>(null);
   const dodges = useRef(0);
   const readyAt = useRef(0);
-  const offset = useRef({ x: 0, y: 0 });
   const [pos, setPos] = useState({ x: 0, y: 0 });
 
   const dodge = (cx: number, cy: number) => {
     const r = ref.current.getBoundingClientRect();
-    const home = { x: r.left - offset.current.x, y: r.top - offset.current.y };
+    // Where the button sits before any dodge. Read from the row, because the button itself may be mid-slide.
+    const row = ref.current.parentElement.getBoundingClientRect();
+    const home = { x: row.left, y: row.top };
     const spots = [
       // None of these cover the username field above the button.
       { x: 0, y: 0 }, { x: 180, y: 0 }, { x: 230, y: 0 }, { x: 0, y: 96 }, { x: 180, y: 96 }, { x: 230, y: 96 },
@@ -22,10 +23,10 @@ export function DodgingButton({ onClick, children }: { onClick: () => void; chil
       .filter((s) => s.left >= 8 && s.top >= 64 && s.left + r.width <= window.innerWidth - 8 && s.top + r.height <= window.innerHeight - 8);
     const awayFromCursor = (gap: number) => (s: { left: number; top: number }) =>
       cx < s.left - gap || cx > s.left + r.width + gap || cy < s.top - gap || cy > s.top + r.height + gap;
-    // Do not come to rest on top of the neighbouring button.
-    const other = document.querySelector('[data-keep-clear]')?.getBoundingClientRect();
-    const free = spots.filter(
-      (s) => !other || s.left >= other.right || s.left + r.width <= other.left || s.top >= other.bottom || s.top + r.height <= other.top,
+    // Do not come to rest on top of the neighbouring buttons.
+    const others = [...document.querySelectorAll('[data-keep-clear]')].map((el) => el.getBoundingClientRect());
+    const free = spots.filter((s) =>
+      others.every((o) => s.left >= o.right || s.left + r.width <= o.left || s.top >= o.bottom || s.top + r.height <= o.top),
     );
     // Best: well clear of the cursor. Next best: merely not under it. Last resort: any spot clear of the cursor.
     const choices = [free.filter(awayFromCursor(REACH)), free.filter(awayFromCursor(4)), spots.filter(awayFromCursor(REACH))].find((c) => c.length);
@@ -33,8 +34,7 @@ export function DodgingButton({ onClick, children }: { onClick: () => void; chil
     dodges.current++;
     readyAt.current = Date.now() + 350;
     const { x, y } = choices[Math.floor(Math.random() * choices.length)];
-    offset.current = { x, y };
-    setPos(offset.current);
+    setPos({ x, y });
     fireUiTroll('moving-play-button');
   };
 

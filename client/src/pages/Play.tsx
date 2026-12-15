@@ -5,6 +5,7 @@ import { MAX_LEVEL, type LevelDTO } from '../../../shared/types';
 import { LEVELS } from '../../../shared/levels';
 import { AutoplayLabel } from '../components/AutoplayLabel';
 import { BossBar } from '../components/BossBar';
+import { BossPracticeLabel } from '../components/BossPracticeLabel';
 import { DPad } from '../components/DPad';
 import { FakeLoading } from '../components/FakeLoading';
 import { HudBar } from '../components/HudBar';
@@ -33,8 +34,9 @@ export default function Play() {
   const [end, setEnd] = useState<(RunEnd & { trolls: string[] }) | null>(null);
   const [params, setParams] = useSearchParams();
   const demo = isAutoplay(params.toString());
+  const bossPractice = !demo && params.get('boss') === '1'; // straight to the boss, not saved
   const tookOver = useRef(false);
-  if (!settings.username && !demo) return <Navigate to="/" replace />;
+  if (!settings.username && !demo && !bossPractice) return <Navigate to="/" replace />;
   if (end) {
     return (
       <Results
@@ -50,17 +52,24 @@ export default function Play() {
       />
     );
   }
-  return <GameView key={run} autoplay={demo} onTakeOver={() => (tookOver.current = true)} onEnd={(end) => setEnd({ ...end, trolls: takeTrollLog() })} />;
+  return <GameView key={run} autoplay={demo} bossPractice={bossPractice} onTakeOver={() => (tookOver.current = true)} onEnd={(end) => setEnd({ ...end, trolls: takeTrollLog() })} />;
 }
 
-function GameView({ autoplay, onTakeOver, onEnd }: { autoplay: boolean; onTakeOver: () => void; onEnd: (r: RunEnd) => void }) {
+interface GameViewProps {
+  autoplay: boolean;
+  bossPractice: boolean;
+  onTakeOver: () => void;
+  onEnd: (r: RunEnd) => void;
+}
+
+function GameView({ autoplay, bossPractice, onTakeOver, onEnd }: GameViewProps) {
   const [watching, setWatching] = useState(autoplay);
   const host = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState<Phase>('loading');
   const [loaded, setLoaded] = useState(false);
-  const [level, setLevel] = useState(1);
+  const [level, setLevel] = useState(bossPractice ? MAX_LEVEL + 1 : 1);
   const [hud, setHud] = useState<Hud>(EMPTY_HUD);
   const [overlay, setOverlay] = useState<Overlay | null>(null);
   const [paused, setPaused] = useState(false);
@@ -81,7 +90,7 @@ function GameView({ autoplay, onTakeOver, onEnd }: { autoplay: boolean; onTakeOv
       bus.on('game:end', (r) => setTimeout(() => live && onEnd(r), r.result.won ? 300 : 700)),
     ];
     loadLevels().then((levels) => {
-      if (live) game = createGame(host.current, [...levels, BOSS_LEVEL], autoplay);
+      if (live) game = createGame(host.current, [...levels, BOSS_LEVEL], autoplay, autoplay || bossPractice);
     });
     // A demo on a second screen should keep playing when it loses focus.
     const onBlur = () => bus.emit('cmd:pause');
@@ -120,6 +129,7 @@ function GameView({ autoplay, onTakeOver, onEnd }: { autoplay: boolean; onTakeOv
   return (
     <div className="mx-auto flex w-full flex-col px-2" style={{ maxWidth: `max(336px, calc((100dvh - ${hud.bossHp === null ? 144 : 248}px) * 1.4))` }}>
       {watching && <AutoplayLabel />}
+      {bossPractice && <BossPracticeLabel />}
       <HudBar hud={hud} canPause={phase === 'playing'} onPause={() => bus.emit('cmd:pause')} />
       {hud.bossHp !== null && <BossBar hp={hud.bossHp} />}
       <div className="relative w-full overflow-hidden rounded-md border border-line" style={{ aspectRatio: '672 / 480' }}>

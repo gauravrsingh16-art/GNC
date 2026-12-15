@@ -66,7 +66,7 @@ export function Results({ result, boss, practice, demo, trolls, onAgain }: RunEn
         </section>
       </div>
       <div className="mt-4 flex min-h-10 items-center gap-2 text-sm text-mute" role="status">
-        {practice && (demo ? 'AI demo run. Not saved.' : 'Practice run started with Shift+B. Not saved.')}
+        {practice && (demo ? 'AI demo run. Not saved.' : 'Boss practice run. Not saved.')}
         {!practice && save === 'saving' && 'Saving your run'}
         {save === 'saved' && (
           <>

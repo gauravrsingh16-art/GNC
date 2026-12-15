@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bot, Play } from 'lucide-react';
+import { Bot, Crown, Play } from 'lucide-react';
 import { AutoplayLabel } from '../components/AutoplayLabel';
 import { DodgingButton } from '../components/DodgingButton';
 import { isAutoplay } from '../game/autoplay';
@@ -104,16 +104,26 @@ export default function Home() {
               <DodgingButton onClick={start}>
                 <Play size={18} /> Play
               </DodgingButton>
-              <button
-                type="button"
-                data-keep-clear
-                onClick={() => navigate('/?autoplay=1')}
-                className="inline-flex h-12 items-center gap-2 rounded-md border border-[#2d5bff] px-4 text-base font-medium text-[#7c9aff] transition-colors hover:bg-[#2d5bff]/10"
-              >
-                <Bot size={18} /> Watch AI demo
-              </button>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  data-keep-clear
+                  onClick={() => navigate('/?autoplay=1')}
+                  className="inline-flex h-12 items-center gap-2 rounded-md border border-[#2d5bff] px-4 text-base font-medium text-[#7c9aff] transition-colors hover:bg-[#2d5bff]/10"
+                >
+                  <Bot size={18} /> Watch AI demo
+                </button>
+                <button
+                  type="button"
+                  data-keep-clear
+                  onClick={() => navigate('/play?boss=1')}
+                  className="inline-flex h-12 items-center gap-2 rounded-md border border-[#ff5d73] px-4 text-base font-medium text-[#ff5d73] transition-colors hover:bg-[#ff5d73]/10"
+                >
+                  <Crown size={18} /> Fight the boss
+                </button>
+              </div>
             </div>
-            <p className="mt-3 text-sm text-mute">Or watch the bot clear every level and beat the Troll King</p>
+            <p className="mt-3 text-sm text-mute">Watch the bot clear every level, or jump straight to the Troll King.</p>
           </form>
         </section>
         <div className="flex min-w-0 flex-col gap-8">
