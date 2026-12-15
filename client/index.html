@@ -3,10 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/branding/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/branding/favicon-16.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/branding/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/branding/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0b0d12" />
+    <meta name="description" content="Chase coins, dodge enemies, and question everything. Three mazes, fourteen tricks, and one Troll King stand between you and victory." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Maze Chase" />
+    <meta property="og:title" content="Maze Chase: Troll Mode" />
+    <meta property="og:description" content="Chase coins, dodge enemies, and question everything. Three mazes, fourteen tricks, and one Troll King stand between you and victory." />
+    <meta property="og:image" content="/branding/og-maze-chase.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Maze Chase: Troll Mode. A blue maze and an amber player dot." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/branding/splash.css" />
+    <script src="/branding/splash.js"></script>
     <title>Maze Chase: Troll Mode</title>
   </head>
   <body>
+    <div id="startup-splash" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none" stroke="#2d5bff" stroke-width="4" stroke-linejoin="round">
+        <path pathLength="100" d="M8 8h48v48H8V8" />
+        <path pathLength="100" d="M24 8v24h16V20" />
+        <path pathLength="100" d="M8 32h16m0 24V44h32" />
+        <path pathLength="100" d="M40 32v12" />
+        <circle cx="32" cy="20" r="4" fill="#fbbf24" stroke="none" />
+      </svg>
+      <strong>MAZE CHASE</strong><small>TROLL MODE</small>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

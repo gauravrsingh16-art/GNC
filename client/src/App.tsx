@@ -1,25 +1,30 @@
 import { lazy, Suspense } from 'react';
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
-import { Gamepad2, Settings as Cog, Trophy, User } from 'lucide-react';
+import { NavLink, Route, Routes } from 'react-router-dom';
+import { BookOpen, Gamepad2, Settings as Cog, Trophy, User } from 'lucide-react';
 import { TrollToast } from './components/TrollToast';
 import Home from './pages/Home';
 import Leaderboard from './pages/Leaderboard';
 import Settings from './pages/Settings';
+import RouteMetadata from './components/branding/RouteMetadata';
+import NotFound from './pages/NotFound';
 
 // Phaser and recharts are heavy, so these pages load on demand.
 const Play = lazy(() => import('./pages/Play'));
 const Profile = lazy(() => import('./pages/Profile'));
+const Trollpedia = lazy(() => import('./pages/Trollpedia'));
 
 const links = [
   { to: '/', label: 'Home', icon: Gamepad2 },
   { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/profile', label: 'Profile', icon: User },
+  { to: '/trollpedia', label: 'Trollpedia', icon: BookOpen },
   { to: '/settings', label: 'Settings', icon: Cog },
 ];
 
 export default function App() {
   return (
     <div className="flex min-h-screen flex-col">
+      <RouteMetadata />
       <header className="border-b border-line">
         <nav className="mx-auto flex h-14 max-w-5xl items-center gap-1 px-4" aria-label="Main">
           <span className="mr-auto hidden font-mono text-sm font-semibold sm:block">Maze Chase</span>
@@ -49,7 +54,8 @@ export default function App() {
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/settings" element={<Settings />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="/trollpedia" element={<Trollpedia />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </main>
