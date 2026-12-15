@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { color-scheme: dark; }
+  body { @apply bg-ink text-slate-100 font-sans antialiased; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-amber; }
+}
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-md border border-line bg-panel px-4 h-10 text-sm font-medium text-slate-100 transition-colors hover:border-slate-500 disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-primary { @apply btn border-amber bg-amber text-ink font-semibold hover:bg-[#ffd05c] hover:border-[#ffd05c]; }
+  .card { @apply rounded-md border border-line bg-panel; }
+  .page { @apply mx-auto w-full max-w-5xl px-4 py-8; }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+.toast { animation: toast-in 160ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}

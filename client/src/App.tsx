@@ -1,0 +1,59 @@
+import { lazy, Suspense } from 'react';
+import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { Gamepad2, Settings as Cog, Trophy, User } from 'lucide-react';
+import { TrollToast } from './components/TrollToast';
+import Home from './pages/Home';
+import Leaderboard from './pages/Leaderboard';
+import Settings from './pages/Settings';
+
+// Phaser and recharts are heavy, so these pages load on demand.
+const Play = lazy(() => import('./pages/Play'));
+const Profile = lazy(() => import('./pages/Profile'));
+
+const links = [
+  { to: '/', label: 'Home', icon: Gamepad2 },
+  { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
+  { to: '/profile', label: 'Profile', icon: User },
+  { to: '/settings', label: 'Settings', icon: Cog },
+];
+
+export default function App() {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b border-line">
+        <nav className="mx-auto flex h-14 max-w-5xl items-center gap-1 px-4" aria-label="Main">
+          <span className="mr-auto hidden font-mono text-sm font-semibold sm:block">Maze Chase</span>
+          {links.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end
+              aria-label={label}
+              className={({ isActive }) =>
+                `flex h-10 items-center gap-2 rounded-md px-3 text-sm transition-colors ${
+                  isActive ? 'bg-panel text-amber' : 'text-mute hover:text-slate-100'
+                }`
+              }
+            >
+              <Icon size={16} />
+              <span className="hidden sm:inline">{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+      <main className="flex flex-1 flex-col">
+        <Suspense fallback={<p className="page text-mute">Loading page</p>}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/play" element={<Play />} />
+            <Route path="/leaderboard" element={<Leaderboard />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </main>
+      <TrollToast />
+    </div>
+  );
+}

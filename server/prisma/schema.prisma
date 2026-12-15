@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Player {
+  id        Int           @id @default(autoincrement())
+  username  String        @unique
+  createdAt DateTime      @default(now())
+  sessions  GameSession[]
+}
+
+model Level {
+  id         Int    @id @default(autoincrement())
+  number     Int    @unique
+  name       String
+  layout     String
+  enemyCount Int
+  enemySpeed Float
+}
+
+model GameSession {
+  id             Int          @id @default(autoincrement())
+  playerId       Int
+  player         Player       @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  score          Int
+  levelReached   Int
+  itemsCollected Int
+  livesLeft      Int
+  durationSec    Int
+  won            Boolean
+  timesTrolled   Int
+  createdAt      DateTime     @default(now())
+  trollEvents    TrollEvent[]
+
+  @@index([score])
+  @@index([createdAt])
+}
+
+model TrollEvent {
+  id        Int         @id @default(autoincrement())
+  sessionId Int
+  session   GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  trollId   String
+  createdAt DateTime    @default(now())
+
+  @@index([trollId])
+}
