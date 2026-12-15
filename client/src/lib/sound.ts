@@ -45,6 +45,10 @@ export const sfx = {
   bump: () => tone(150, 0.1, { to: 80, vol: 0.1 }),
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, { delay: i * 0.09, vol: 0.06 })),
   lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, { delay: i * 0.14, type: 'triangle', vol: 0.06 })),
+  fire: () => tone(300, 0.18, { type: 'triangle', to: 160, vol: 0.05 }),
+  warn: () => [440, 440].forEach((f, i) => tone(f, 0.1, { delay: i * 0.16, vol: 0.06 })),
+  slam: () => tone(120, 0.3, { to: 45, vol: 0.14 }),
+  roar: () => tone(130, 0.45, { type: 'triangle', to: 60, vol: 0.12 }),
   // A quiet two-note "wah wah". Kept low because it plays more often than anything except coins.
   troll: () => {
     tone(311, 0.16, { type: 'triangle', to: 277, vol: 0.045 });

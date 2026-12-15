@@ -3,6 +3,7 @@ import { MAX_LEVEL, MAX_LIVES, type LevelDTO } from '../../../shared/types';
 import { PLAYER_SPEED } from '../../../shared/levels';
 import { sfx } from '../lib/sound';
 import { BOSS_CORES, BOSS_LEVEL, BOSS_MIN_LIVES } from './boss';
+import { BossFight } from './BossFight';
 import { bus, type Hud, type Overlay } from './events';
 import { bfs, DIR_LIST, DIRS, key, Mover, OPPOSITE, parseLayout, type Dir, type Pt } from './grid';
 import { COLORS, COLS, RENDER_SCALE, ROWS, TILE, WALL_HEIGHT } from './theme';
@@ -77,6 +78,7 @@ export class GameScene extends Phaser.Scene {
   controlsReversed = false;
   enemyBoost = false;
   trolls: TrollManager;
+  boss: BossFight | null = null; // set only in the boss arena
 
   private items = new Map<string, Item>();
   private openWalls = new Map<string, () => void>();
@@ -90,6 +92,7 @@ export class GameScene extends Phaser.Scene {
   private enemyHoldMs = 0;
   private lastSecond = -1;
   private mazeLayer: Phaser.GameObjects.Container;
+  private flames: Phaser.GameObjects.Particles.ParticleEmitter;
   private sparks: Phaser.GameObjects.Particles.ParticleEmitter;
   private playerView: Phaser.GameObjects.Container;
   private playerBody: Phaser.GameObjects.Container;
@@ -188,7 +191,9 @@ export class GameScene extends Phaser.Scene {
     this.buildPlayer();
     this.enemies = parsed.enemies.map((p, i) => this.buildEnemy(p, i));
     this.buildSparks();
+    this.boss = null;
     if (this.isBoss) {
+      this.boss = new BossFight(this, this.enemies[0]);
       this.lives = Math.max(this.lives, BOSS_MIN_LIVES);
       this.total = BOSS_CORES;
     }
@@ -220,6 +225,7 @@ export class GameScene extends Phaser.Scene {
     this.stunMs = 0;
     this.enemyHoldMs = 900;
     this.enemies.forEach((e) => e.place(e.start));
+    this.boss?.reset();
     this.syncViews(0);
   }
 
@@ -287,6 +293,8 @@ export class GameScene extends Phaser.Scene {
     if (!this.isHalted()) this.updateFleeing(dt);
     if (this.isHalted()) return this.syncViews(time);
     if (this.enemyHoldMs === 0) this.enemies.forEach((e) => this.updateEnemy(e, sec));
+    this.boss?.update(dt);
+    if (this.isHalted()) return this.syncViews(time);
     this.syncViews(time);
     this.checkCaught();
 
@@ -361,7 +369,7 @@ export class GameScene extends Phaser.Scene {
 
   // ---------- Boss ----------
 
-  private spawnCore() {
+  spawnCore() {
     const boss = this.enemies[0].tile;
     const free = (p: Pt) => !this.itemAt(p.x, p.y) && Math.hypot(p.x - boss.x, p.y - boss.y) >= 4;
     const spot = this.randomTile((p) => free(p) && this.distToPlayer(p) >= 7) ?? this.randomTile((p) => free(p) && this.distToPlayer(p) >= 2);
@@ -371,9 +379,18 @@ export class GameScene extends Phaser.Scene {
   private hitBoss() {
     this.collected++;
     this.score += 50;
+    this.boss.damage(100 / BOSS_CORES);
     this.emitHud();
     this.cameras.main.shake(140, 0.005);
-    if (this.collected < BOSS_CORES) return this.spawnCore();
+    if (this.boss.hp > 0) {
+      this.spawnCore();
+      this.boss.checkPhase();
+      return;
+    }
+    if (!this.trolls.trigger('onNearWin', { boss: true })) this.defeatBoss();
+  }
+
+  private defeatBoss() {
     sfx.win();
     this.endRun(true);
   }
@@ -381,8 +398,8 @@ export class GameScene extends Phaser.Scene {
   // ---------- Enemies ----------
 
   private updateEnemy(e: Enemy, sec: number) {
-    if (e.asleep) return;
-    const base = this.levels[this.levelIndex].enemySpeed;
+    if (e.asleep || this.boss?.holding) return;
+    const base = this.levels[this.levelIndex].enemySpeed * (this.boss?.speedMul ?? 1);
     const speed = this.enemyBoost ? Math.max(base, Math.min(base * 1.35, BOOST_CAP)) : base;
     e.advance(speed * e.speedMul * sec, () => this.chooseEnemyDir(e), () => undefined);
   }
@@ -422,6 +439,13 @@ export class GameScene extends Phaser.Scene {
     if (this.invulnMs > 0) return;
     const p = this.player.pos;
     if (this.enemies.some((e) => Math.hypot(e.pos.x - p.x, e.pos.y - p.y) < (this.isBoss ? 0.85 : 0.6))) this.loseLife();
+  }
+
+  // Hazards other than touch. Returns true if it cost a life.
+  hurtPlayer(): boolean {
+    if (this.invulnMs > 0) return false;
+    this.loseLife();
+    return true;
   }
 
   // ---------- Troll API: everything below is safe for trolls to call ----------
@@ -472,6 +496,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   nearestEnemyDist() {
+    if (this.boss?.hasHazard) return 0; // attacks count as danger, so trolls that need calm wait
     return Math.min(...this.enemies.map((e) => this.distToPlayer(e.tile)));
   }
 
@@ -620,7 +645,7 @@ export class GameScene extends Phaser.Scene {
       collected: this.collected,
       total: this.total,
       timeSec: Math.floor(this.durationMs / 1000),
-      bossHp: this.isBoss ? 100 - (this.collected * 100) / BOSS_CORES : null,
+      bossHp: this.boss ? this.boss.hp : null,
       ...this.hudLie,
     });
   }
@@ -646,6 +671,16 @@ export class GameScene extends Phaser.Scene {
     };
     dot('coin', COLORS.amber);
     dot('spark', 0xffffff);
+
+    const fire = this.textures.createCanvas('fire', 64, 64);
+    const glow = fire.context.createRadialGradient(32, 32, 0, 32, 32, 32);
+    glow.addColorStop(0, 'rgba(255,244,200,1)');
+    glow.addColorStop(0.3, 'rgba(255,170,50,1)');
+    glow.addColorStop(0.6, 'rgba(255,90,20,0.6)');
+    glow.addColorStop(1, 'rgba(255,60,10,0)');
+    fire.context.fillStyle = glow;
+    fire.context.fillRect(0, 0, 64, 64);
+    fire.refresh();
   }
 
   private makeShadow(width: number, height: number, y: number) {
@@ -748,7 +783,25 @@ export class GameScene extends Phaser.Scene {
       alpha: { start: 1, end: 0.2 },
       emitting: false,
     });
-    this.levelLayer.add(this.sparks);
+    this.flames = this.add.particles(0, 0, 'fire', {
+      speed: { min: 5, max: 30 },
+      lifespan: { min: 160, max: 380 },
+      scale: { start: 0.3, end: 0 },
+      alpha: { start: 0.8, end: 0 },
+      emitting: false,
+    });
+    this.levelLayer.add([this.sparks, this.flames]);
+  }
+
+  flame(x: number, y: number, count = 1) {
+    this.flames.emitParticleAt(x, y, count);
+  }
+
+  // Adds something that disappears with the level. onFloor keeps it under the characters.
+  addToLevel<T extends Phaser.GameObjects.GameObject>(obj: T, onFloor = false): T {
+    if (onFloor) this.levelLayer.addAt(obj, 1);
+    else this.levelLayer.add(obj);
+    return obj;
   }
 
   private burst(item: Item) {
