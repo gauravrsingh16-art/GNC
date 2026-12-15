@@ -50,6 +50,7 @@ export interface GameEvents {
   'level:complete': { level: number; score: number };
   'game:end': RunEnd;
   'troll:fired': TrollFired;
+  'autoplay:stopped': void;
   // React -> game
   'cmd:startLevel': number;
   'cmd:resume': void;

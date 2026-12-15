@@ -12,7 +12,7 @@ export const countTrolls = (ids: string[]) => {
   return [...counts].sort((a, b) => b[1] - a[1]);
 };
 
-export function Results({ result, boss, practice, trolls, onAgain }: RunEnd & { trolls: string[]; onAgain: () => void }) {
+export function Results({ result, boss, practice, demo, trolls, onAgain }: RunEnd & { demo: boolean; trolls: string[]; onAgain: () => void }) {
   const [save, setSave] = useState<'saving' | 'saved' | string>('saving');
 
   const submit = async () => {
@@ -66,7 +66,7 @@ export function Results({ result, boss, practice, trolls, onAgain }: RunEnd & { 
         </section>
       </div>
       <div className="mt-4 flex min-h-10 items-center gap-2 text-sm text-mute" role="status">
-        {practice && 'Practice run started with Shift+B. Not saved.'}
+        {practice && (demo ? 'AI demo run. Not saved.' : 'Practice run started with Shift+B. Not saved.')}
         {!practice && save === 'saving' && 'Saving your run'}
         {save === 'saved' && (
           <>

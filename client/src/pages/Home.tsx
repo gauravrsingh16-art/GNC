@@ -1,7 +1,9 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Play } from 'lucide-react';
+import { AutoplayLabel } from '../components/AutoplayLabel';
 import { DodgingButton } from '../components/DodgingButton';
+import { isAutoplay } from '../game/autoplay';
 import { trollName } from '../game/trolls/registry';
 import { api, useLoad } from '../lib/api';
 import { settings } from '../lib/settings';
@@ -20,6 +22,19 @@ export default function Home() {
   const [name, setName] = useState(settings.username);
   const [error, setError] = useState('');
   const stats = useLoad(api.globalStats, []);
+  const demo = isAutoplay(useLocation().search);
+
+  // AI demo: show Home for a moment, then let the bot start. Esc cancels.
+  useEffect(() => {
+    if (!demo) return;
+    const timer = setTimeout(() => navigate('/play?autoplay=1'), 2500);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && navigate('/', { replace: true });
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [demo]);
 
   const start = async () => {
     try {
@@ -46,6 +61,7 @@ export default function Home() {
 
   return (
     <div className="page flex flex-1 flex-col gap-12">
+      {demo && <AutoplayLabel />}
       <div className="grid gap-12 pt-4 md:grid-cols-[1fr_1.1fr] md:pt-12 lg:grid-cols-[minmax(0,1fr)_520px]">
         <section>
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">

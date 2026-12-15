@@ -4,6 +4,7 @@ import { PLAYER_SPEED } from '../../../shared/levels';
 import { sfx } from '../lib/sound';
 import { BOSS_CORES, BOSS_LEVEL, BOSS_MIN_LIVES } from './boss';
 import { BossFight } from './BossFight';
+import { AUTOPLAY_PACE, steer } from './autoplay';
 import { bus, type Hud, type Overlay } from './events';
 import { bfs, DIR_LIST, DIRS, key, Mover, OPPOSITE, parseLayout, type Dir, type Pt } from './grid';
 import { COLORS, COLS, RENDER_SCALE, ROWS, TILE, WALL_HEIGHT } from './theme';
@@ -63,6 +64,7 @@ export class GameScene extends Phaser.Scene {
   itemsCollected = 0;
   durationMs = 0;
   private bossStartMs = 0;
+  autoplay = false; // AI demo, only with ?autoplay=1
   practice = false; // reached the boss with Shift+B
 
   // Level state
@@ -129,6 +131,14 @@ export class GameScene extends Phaser.Scene {
   // ---------- Input ----------
 
   private onKey(e: KeyboardEvent) {
+    if (this.autoplay) {
+      if (e.code !== 'Escape') return;
+      this.autoplay = false;
+      this.want = null;
+      if (this.isPaused) this.setPaused(false);
+      bus.emit('autoplay:stopped');
+      return;
+    }
     if (e.shiftKey && e.code === 'KeyB') {
       if (this.state !== 'running' || this.isPaused || this.isBoss) return;
       this.practice = true;
@@ -146,7 +156,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   press(dir: Dir) {
-    if (this.state !== 'running' || this.isPaused) return;
+    if (this.state !== 'running' || this.isPaused || this.autoplay) return;
     this.want = this.controlsReversed ? OPPOSITE[dir] : dir;
     // Turning back is allowed mid-tile, which keeps the controls responsive.
     if (this.player.moving && this.want === OPPOSITE[this.player.dir]) this.player.reverse();
@@ -265,6 +275,8 @@ export class GameScene extends Phaser.Scene {
 
   private loseLife() {
     this.trolls.clearActive();
+    // The demo bot never runs out of lives, so it always reaches the ending.
+    if (this.autoplay && this.lives === 1) this.lives++;
     this.lives--;
     sfx.hurt();
     this.cameras.main.shake(260, 0.012);
@@ -284,7 +296,7 @@ export class GameScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     if (this.state !== 'running' || this.isPaused) return;
-    const dt = Math.min(delta, 50);
+    const dt = Math.min(delta, 50) * (this.autoplay ? AUTOPLAY_PACE : 1);
     this.tickTimers(dt);
     if (this.frozen) return this.syncViews(time);
 
@@ -295,6 +307,7 @@ export class GameScene extends Phaser.Scene {
     this.trolls.update(dt);
 
     const sec = dt / 1000;
+    if (this.autoplay) steer(this);
     this.player.advance(PLAYER_SPEED * sec, () => this.choosePlayerDir(), () => this.onPlayerArrive());
     if (!this.isHalted()) this.updateFleeing(dt);
     if (this.isHalted()) return this.syncViews(time);
@@ -424,9 +437,14 @@ export class GameScene extends Phaser.Scene {
 
   private updateEnemy(e: Enemy, sec: number) {
     if (e.asleep || this.boss?.holding) return;
+    e.advance(this.speedOf(e) * sec, () => this.chooseEnemyDir(e), () => undefined);
+  }
+
+  // Tiles per second, including phases and troll effects.
+  speedOf(e: Enemy): number {
     const base = this.levels[this.levelIndex].enemySpeed * (this.boss?.speedMul ?? 1);
     const speed = this.enemyBoost ? Math.max(base, Math.min(base * 1.35, BOOST_CAP)) : base;
-    e.advance(speed * e.speedMul * sec, () => this.chooseEnemyDir(e), () => undefined);
+    return speed * e.speedMul;
   }
 
   // BFS toward the player on every tile step.

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { MAX_LEVEL, type LevelDTO } from '../../../shared/types';
 import { LEVELS } from '../../../shared/levels';
+import { AutoplayLabel } from '../components/AutoplayLabel';
 import { BossBar } from '../components/BossBar';
 import { DPad } from '../components/DPad';
 import { FakeLoading } from '../components/FakeLoading';
 import { HudBar } from '../components/HudBar';
 import { PauseMenu } from '../components/PauseMenu';
 import { Results } from '../components/Results';
+import { isAutoplay } from '../game/autoplay';
 import { BOSS_LEVEL } from '../game/boss';
 import { createGame } from '../game/createGame';
 import { bus, type Hud, type Overlay, type RunEnd } from '../game/events';
@@ -29,22 +31,30 @@ const loadLevels = (): Promise<LevelDTO[]> =>
 export default function Play() {
   const [run, setRun] = useState(0);
   const [end, setEnd] = useState<(RunEnd & { trolls: string[] }) | null>(null);
-  if (!settings.username) return <Navigate to="/" replace />;
+  const [params, setParams] = useSearchParams();
+  const demo = isAutoplay(params.toString());
+  const tookOver = useRef(false);
+  if (!settings.username && !demo) return <Navigate to="/" replace />;
   if (end) {
     return (
       <Results
         {...end}
+        demo={demo}
         onAgain={() => {
+          // Someone who took control wants to play, not watch again.
+          if (tookOver.current) setParams({}, { replace: true });
+          tookOver.current = false;
           setEnd(null);
           setRun(run + 1);
         }}
       />
     );
   }
-  return <GameView key={run} onEnd={(end) => setEnd({ ...end, trolls: takeTrollLog() })} />;
+  return <GameView key={run} autoplay={demo} onTakeOver={() => (tookOver.current = true)} onEnd={(end) => setEnd({ ...end, trolls: takeTrollLog() })} />;
 }
 
-function GameView({ onEnd }: { onEnd: (r: RunEnd) => void }) {
+function GameView({ autoplay, onTakeOver, onEnd }: { autoplay: boolean; onTakeOver: () => void; onEnd: (r: RunEnd) => void }) {
+  const [watching, setWatching] = useState(autoplay);
   const host = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
@@ -63,14 +73,19 @@ function GameView({ onEnd }: { onEnd: (r: RunEnd) => void }) {
       bus.on('hud', setHud),
       bus.on('overlay', setOverlay),
       bus.on('paused', setPaused),
+      bus.on('autoplay:stopped', () => {
+        setWatching(false);
+        onTakeOver();
+      }),
       bus.on('level:complete', () => setPhase('levelComplete')),
       bus.on('game:end', (r) => setTimeout(() => live && onEnd(r), r.result.won ? 300 : 700)),
     ];
     loadLevels().then((levels) => {
-      if (live) game = createGame(host.current, [...levels, BOSS_LEVEL]);
+      if (live) game = createGame(host.current, [...levels, BOSS_LEVEL], autoplay);
     });
+    // A demo on a second screen should keep playing when it loses focus.
     const onBlur = () => bus.emit('cmd:pause');
-    window.addEventListener('blur', onBlur);
+    if (!autoplay) window.addEventListener('blur', onBlur);
     return () => {
       live = false;
       window.removeEventListener('blur', onBlur);
@@ -91,6 +106,12 @@ function GameView({ onEnd }: { onEnd: (r: RunEnd) => void }) {
     setLoaded(false);
     setPhase('loading');
   };
+  useEffect(() => {
+    if (!watching || phase !== 'levelComplete') return;
+    const timer = setTimeout(next, 1800);
+    return () => clearTimeout(timer);
+  }, [watching, phase]);
+
   const quit = () => {
     takeTrollLog(); // an abandoned run is not saved
     navigate('/');
@@ -98,6 +119,7 @@ function GameView({ onEnd }: { onEnd: (r: RunEnd) => void }) {
 
   return (
     <div className="mx-auto flex w-full flex-col px-2" style={{ maxWidth: `max(336px, calc((100dvh - ${hud.bossHp === null ? 144 : 248}px) * 1.4))` }}>
+      {watching && <AutoplayLabel />}
       <HudBar hud={hud} canPause={phase === 'playing'} onPause={() => bus.emit('cmd:pause')} />
       {hud.bossHp !== null && <BossBar hp={hud.bossHp} />}
       <div className="relative w-full overflow-hidden rounded-md border border-line" style={{ aspectRatio: '672 / 480' }}>

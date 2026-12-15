@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { Enemy, GameScene } from './GameScene';
-import { DIRS, type Dir } from './grid';
+import { DIRS, type Dir, type Pt } from './grid';
 import { COLORS, COLS, RENDER_SCALE, ROWS, TILE } from './theme';
 import { sfx } from '../lib/sound';
 
@@ -75,6 +75,10 @@ export class BossFight {
 
   get hasHazard() {
     return this.fireballs.length > 0 || !!this.slam;
+  }
+
+  get hazards() {
+    return { slam: this.slam as Pt | null, fireballs: this.fireballs as (Pt & { dir: Dir })[] };
   }
 
   get speedMul() {
