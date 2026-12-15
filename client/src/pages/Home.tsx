@@ -5,6 +5,7 @@ import { DodgingButton } from '../components/DodgingButton';
 import { trollName } from '../game/trolls/registry';
 import { api, useLoad } from '../lib/api';
 import { settings } from '../lib/settings';
+import Home3D from '../components/home3d/Home3D';
 
 const controls: [string, string][] = [
   ['Arrows or WASD', 'Move. Press early to queue the next turn'],
@@ -44,7 +45,7 @@ export default function Home() {
 
   return (
     <div className="page flex flex-1 flex-col gap-12">
-      <div className="grid gap-12 pt-4 md:grid-cols-[1.1fr_1fr] md:pt-12">
+      <div className="grid gap-12 pt-4 md:grid-cols-[1fr_1.1fr] md:pt-12 lg:grid-cols-[minmax(0,1fr)_520px]">
         <section>
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
             Maze Chase:
@@ -89,7 +90,9 @@ export default function Home() {
             </div>
           </form>
         </section>
-        <section className="self-start">
+        <div className="flex min-w-0 flex-col gap-8">
+          <Home3D />
+          <section className="self-start">
           <h2 className="text-lg font-semibold">How to play</h2>
           <dl className="mt-4 divide-y divide-line border-y border-line">
             {controls.map(([k, v]) => (
@@ -100,7 +103,8 @@ export default function Home() {
             ))}
           </dl>
           <p className="mt-4 text-sm text-mute">3 lives. Getting caught costs one. Look closely at the walls.</p>
-        </section>
+          </section>
+        </div>
       </div>
       <section aria-label="Global stats" className="mt-auto">
         {stats.error && <p className="text-sm text-mute">Stats unavailable. {stats.error}</p>}
