@@ -23,8 +23,8 @@ export function HudBar({ hud, canPause, onPause }: { hud: Hud; canPause: boolean
           ))}
         </span>
       </Cell>
-      <Cell label="Level">{hud.level}</Cell>
-      <Cell label="Items">
+      <Cell label="Level">{hud.bossHp === null ? hud.level : 'Boss'}</Cell>
+      <Cell label={hud.bossHp === null ? 'Items' : 'Cores'}>
         {hud.collected}/{hud.total}
       </Cell>
       <Cell label="Time">{fmtTime(hud.timeSec)}</Cell>

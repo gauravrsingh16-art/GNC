@@ -52,7 +52,7 @@ export default function Home() {
             <span className="text-troll">Troll Mode</span>
           </h1>
           <p className="mt-4 max-w-md text-slate-300">
-            Collect every item across three mazes while the enemies hunt you down. The game will lie to you the whole way. It can
+            Clear three mazes while the enemies hunt you down, then beat the Troll King. The game will lie to you the whole way. It can
             always be won.
           </p>
           <form

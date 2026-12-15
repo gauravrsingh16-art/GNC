@@ -1,21 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import type { LevelDTO } from '../../../shared/types';
+import { MAX_LEVEL, type LevelDTO } from '../../../shared/types';
 import { LEVELS } from '../../../shared/levels';
+import { BossBar } from '../components/BossBar';
 import { DPad } from '../components/DPad';
 import { FakeLoading } from '../components/FakeLoading';
 import { HudBar } from '../components/HudBar';
 import { PauseMenu } from '../components/PauseMenu';
 import { Results } from '../components/Results';
+import { BOSS_LEVEL } from '../game/boss';
 import { createGame } from '../game/createGame';
-import { bus, type GameResult, type Hud, type Overlay } from '../game/events';
+import { bus, type Hud, type Overlay, type RunEnd } from '../game/events';
 import { takeTrollLog } from '../game/trolls/trollLog';
 import { api } from '../lib/api';
 import { settings } from '../lib/settings';
 
 type Phase = 'loading' | 'playing' | 'levelComplete';
-const EMPTY_HUD: Hud = { score: 0, lives: 3, level: 1, collected: 0, total: 0, timeSec: 0 };
+const EMPTY_HUD: Hud = { score: 0, lives: 3, level: 1, collected: 0, total: 0, timeSec: 0, bossHp: null };
 
 // The server's levels are the real ones. The bundled copy keeps the game playable if the API is down.
 const loadLevels = (): Promise<LevelDTO[]> =>
@@ -26,7 +28,7 @@ const loadLevels = (): Promise<LevelDTO[]> =>
 
 export default function Play() {
   const [run, setRun] = useState(0);
-  const [end, setEnd] = useState<{ result: GameResult; trolls: string[] } | null>(null);
+  const [end, setEnd] = useState<(RunEnd & { trolls: string[] }) | null>(null);
   if (!settings.username) return <Navigate to="/" replace />;
   if (end) {
     return (
@@ -39,10 +41,10 @@ export default function Play() {
       />
     );
   }
-  return <GameView key={run} onEnd={(result) => setEnd({ result, trolls: takeTrollLog() })} />;
+  return <GameView key={run} onEnd={(end) => setEnd({ ...end, trolls: takeTrollLog() })} />;
 }
 
-function GameView({ onEnd }: { onEnd: (r: GameResult) => void }) {
+function GameView({ onEnd }: { onEnd: (r: RunEnd) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
@@ -62,10 +64,10 @@ function GameView({ onEnd }: { onEnd: (r: GameResult) => void }) {
       bus.on('overlay', setOverlay),
       bus.on('paused', setPaused),
       bus.on('level:complete', () => setPhase('levelComplete')),
-      bus.on('game:end', (r) => setTimeout(() => live && onEnd(r), r.won ? 300 : 700)),
+      bus.on('game:end', (r) => setTimeout(() => live && onEnd(r), r.result.won ? 300 : 700)),
     ];
     loadLevels().then((levels) => {
-      if (live) game = createGame(host.current, levels);
+      if (live) game = createGame(host.current, [...levels, BOSS_LEVEL]);
     });
     const onBlur = () => bus.emit('cmd:pause');
     window.addEventListener('blur', onBlur);
@@ -95,8 +97,9 @@ function GameView({ onEnd }: { onEnd: (r: GameResult) => void }) {
   };
 
   return (
-    <div className="mx-auto flex w-full flex-col px-2" style={{ maxWidth: 'max(336px, calc((100dvh - 144px) * 1.4))' }}>
+    <div className="mx-auto flex w-full flex-col px-2" style={{ maxWidth: `max(336px, calc((100dvh - ${hud.bossHp === null ? 144 : 212}px) * 1.4))` }}>
       <HudBar hud={hud} canPause={phase === 'playing'} onPause={() => bus.emit('cmd:pause')} />
+      {hud.bossHp !== null && <BossBar hp={hud.bossHp} />}
       <div className="relative w-full overflow-hidden rounded-md border border-line" style={{ aspectRatio: '672 / 480' }}>
         <div ref={host} className="absolute inset-0" />
         {overlay && phase === 'playing' && <OverlayCard overlay={overlay} />}
@@ -106,7 +109,7 @@ function GameView({ onEnd }: { onEnd: (r: GameResult) => void }) {
             <h2 className="text-3xl font-bold text-amber">Level Complete</h2>
             <p className="font-mono text-mute">Score {hud.score}</p>
             <button className="btn-primary mt-4" onClick={next} autoFocus>
-              Start level {level + 1} <ArrowRight size={16} />
+              {level < MAX_LEVEL ? `Start level ${level + 1}` : 'Face the Troll King'} <ArrowRight size={16} />
             </button>
           </div>
         )}

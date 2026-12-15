@@ -7,6 +7,7 @@ export interface Hud {
   collected: number;
   total: number;
   timeSec: number;
+  bossHp: number | null; // percent, null outside the boss arena
 }
 
 export interface GameResult {
@@ -16,6 +17,12 @@ export interface GameResult {
   itemsCollected: number;
   livesLeft: number;
   durationSec: number;
+}
+
+export interface RunEnd {
+  result: GameResult;
+  boss: boolean; // the run ended in the boss arena
+  practice: boolean; // started with Shift+B, never saved
 }
 
 export interface Overlay {
@@ -38,7 +45,7 @@ export interface GameEvents {
   overlay: Overlay | null;
   paused: boolean;
   'level:complete': { level: number; score: number };
-  'game:end': GameResult;
+  'game:end': RunEnd;
   'troll:fired': TrollFired;
   // React -> game
   'cmd:startLevel': number;

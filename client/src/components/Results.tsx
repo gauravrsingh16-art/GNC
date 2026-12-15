@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, RotateCcw, TriangleAlert, Trophy } from 'lucide-react';
-import type { GameResult } from '../game/events';
+import type { RunEnd } from '../game/events';
 import { trollName } from '../game/trolls/registry';
 import { api, fmtTime } from '../lib/api';
 import { settings } from '../lib/settings';
@@ -12,7 +12,7 @@ export const countTrolls = (ids: string[]) => {
   return [...counts].sort((a, b) => b[1] - a[1]);
 };
 
-export function Results({ result, trolls, onAgain }: { result: GameResult; trolls: string[]; onAgain: () => void }) {
+export function Results({ result, boss, practice, trolls, onAgain }: RunEnd & { trolls: string[]; onAgain: () => void }) {
   const [save, setSave] = useState<'saving' | 'saved' | string>('saving');
 
   const submit = async () => {
@@ -26,7 +26,7 @@ export function Results({ result, trolls, onAgain }: { result: GameResult; troll
     }
   };
   useEffect(() => {
-    submit();
+    if (!practice) submit();
   }, []);
 
   const rows: [string, string | number][] = [
@@ -38,9 +38,9 @@ export function Results({ result, trolls, onAgain }: { result: GameResult; troll
   ];
   return (
     <div className="page max-w-3xl" data-testid="results">
-      <h1 className={`text-3xl font-bold ${result.won ? 'text-amber' : 'text-coral'}`}>{result.won ? 'You Win' : 'Game Over'}</h1>
+      <h1 className={`text-3xl font-bold ${result.won ? 'text-amber' : 'text-coral'}`}>{result.won ? 'YOU BEAT THE TROLL KING' : 'Game Over'}</h1>
       <p className="mt-2 text-mute">
-        {result.won ? 'All three levels cleared. This time we mean it.' : `The chase ended on level ${result.levelReached}.`}
+        {result.won ? 'The maze is yours. This time we mean it.' : boss ? 'The Troll King caught you.' : `The chase ended on level ${result.levelReached}.`}
       </p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <dl className="card divide-y divide-line px-4">
@@ -66,7 +66,8 @@ export function Results({ result, trolls, onAgain }: { result: GameResult; troll
         </section>
       </div>
       <div className="mt-4 flex min-h-10 items-center gap-2 text-sm text-mute" role="status">
-        {save === 'saving' && 'Saving your run'}
+        {practice && 'Practice run started with Shift+B. Not saved.'}
+        {!practice && save === 'saving' && 'Saving your run'}
         {save === 'saved' && (
           <>
             <Check size={16} className="text-amber" /> Run saved for {settings.username}

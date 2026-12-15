@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { MAX_LIVES, type LevelDTO } from '../../../shared/types';
+import { MAX_LEVEL, MAX_LIVES, type LevelDTO } from '../../../shared/types';
 import { PLAYER_SPEED } from '../../../shared/levels';
 import { sfx } from '../lib/sound';
+import { BOSS_CORES, BOSS_LEVEL, BOSS_MIN_LIVES } from './boss';
 import { bus, type Hud, type Overlay } from './events';
 import { bfs, DIR_LIST, DIRS, key, Mover, OPPOSITE, parseLayout, type Dir, type Pt } from './grid';
 import { COLORS, COLS, RENDER_SCALE, ROWS, TILE, WALL_HEIGHT } from './theme';
@@ -22,7 +23,7 @@ const KEYS: Record<string, Dir> = {
 };
 
 export interface Item {
-  kind: 'coin' | 'gem' | 'speed';
+  kind: 'coin' | 'gem' | 'speed' | 'core';
   x: number;
   y: number;
   counts: boolean; // needed to finish the level
@@ -59,6 +60,7 @@ export class GameScene extends Phaser.Scene {
   levelIndex = 0;
   itemsCollected = 0;
   durationMs = 0;
+  practice = false; // reached the boss with Shift+B
 
   // Level state
   state: 'idle' | 'running' | 'ended' = 'idle';
@@ -122,6 +124,13 @@ export class GameScene extends Phaser.Scene {
   // ---------- Input ----------
 
   private onKey(e: KeyboardEvent) {
+    if (e.shiftKey && e.code === 'KeyB') {
+      if (this.state !== 'running' || this.isPaused || this.isBoss) return;
+      this.practice = true;
+      this.lives = MAX_LIVES;
+      this.startLevel(this.levels.indexOf(BOSS_LEVEL));
+      return;
+    }
     const dir = KEYS[e.code];
     if (dir) {
       e.preventDefault();
@@ -147,6 +156,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ---------- Level lifecycle ----------
+
+  get isBoss() {
+    return this.levels[this.levelIndex] === BOSS_LEVEL;
+  }
 
   startLevel(index: number) {
     const level = this.levels[index];
@@ -175,17 +188,26 @@ export class GameScene extends Phaser.Scene {
     this.buildPlayer();
     this.enemies = parsed.enemies.map((p, i) => this.buildEnemy(p, i));
     this.buildSparks();
+    if (this.isBoss) {
+      this.lives = Math.max(this.lives, BOSS_MIN_LIVES);
+      this.total = BOSS_CORES;
+    }
     this.resetPositions();
 
     this.state = 'running';
     this.isPaused = false;
+    if (this.isBoss) this.spawnCore();
     this.trolls.startLevel();
     this.drawWalls();
     this.dropIn();
     this.emitHud();
 
     this.frozen = true;
-    this.showOverlay({ kind: 'intro', title: `Level ${level.number}`, sub: level.name });
+    this.showOverlay(
+      this.isBoss
+        ? { kind: 'intro', title: level.name, sub: `Collect ${BOSS_CORES} power cores to defeat the boss` }
+        : { kind: 'intro', title: `Level ${level.number}`, sub: level.name },
+    );
     this.after(1300, () => {
       this.frozen = false;
       this.showOverlay(null);
@@ -216,12 +238,16 @@ export class GameScene extends Phaser.Scene {
     this.state = 'ended';
     this.trolls.clearActive();
     bus.emit('game:end', {
-      won,
-      score: this.score,
-      levelReached: this.levelIndex + 1,
-      itemsCollected: this.itemsCollected,
-      livesLeft: this.lives,
-      durationSec: Math.max(1, Math.ceil(this.durationMs / 1000)),
+      result: {
+        won,
+        score: this.score,
+        levelReached: Math.min(this.levelIndex + 1, MAX_LEVEL),
+        itemsCollected: this.itemsCollected,
+        livesLeft: this.lives,
+        durationSec: Math.max(1, Math.ceil(this.durationMs / 1000)),
+      },
+      boss: this.isBoss,
+      practice: this.practice,
     });
   }
 
@@ -311,6 +337,8 @@ export class GameScene extends Phaser.Scene {
     if (item.kind === 'coin') sfx.coin();
     else sfx.gem();
 
+    if (item.kind === 'core') return this.hitBoss();
+
     if (item.counts) {
       this.score += item.kind === 'gem' ? 50 : 10;
       this.collected++;
@@ -329,6 +357,25 @@ export class GameScene extends Phaser.Scene {
     if (remaining > 1) return;
     const trolled = this.trolls.trigger('onNearWin', { remaining });
     if (remaining === 0 && !trolled) this.completeLevel();
+  }
+
+  // ---------- Boss ----------
+
+  private spawnCore() {
+    const boss = this.enemies[0].tile;
+    const free = (p: Pt) => !this.itemAt(p.x, p.y) && Math.hypot(p.x - boss.x, p.y - boss.y) >= 4;
+    const spot = this.randomTile((p) => free(p) && this.distToPlayer(p) >= 7) ?? this.randomTile((p) => free(p) && this.distToPlayer(p) >= 2);
+    this.addItem('core', spot, { counts: false });
+  }
+
+  private hitBoss() {
+    this.collected++;
+    this.score += 50;
+    this.emitHud();
+    this.cameras.main.shake(140, 0.005);
+    if (this.collected < BOSS_CORES) return this.spawnCore();
+    sfx.win();
+    this.endRun(true);
   }
 
   // ---------- Enemies ----------
@@ -374,7 +421,7 @@ export class GameScene extends Phaser.Scene {
   private checkCaught() {
     if (this.invulnMs > 0) return;
     const p = this.player.pos;
-    if (this.enemies.some((e) => Math.hypot(e.pos.x - p.x, e.pos.y - p.y) < 0.6)) this.loseLife();
+    if (this.enemies.some((e) => Math.hypot(e.pos.x - p.x, e.pos.y - p.y) < (this.isBoss ? 0.85 : 0.6))) this.loseLife();
   }
 
   // ---------- Troll API: everything below is safe for trolls to call ----------
@@ -503,6 +550,10 @@ export class GameScene extends Phaser.Scene {
       view.add(this.makeShadow(22, 10, 11));
       view.add(this.add.circle(0, 0, 12, COLORS.amber, 0.14));
       view.add(this.add.rectangle(0, 0, 12, 12, COLORS.gem).setAngle(45).setStrokeStyle(1.5, COLORS.amber));
+    } else if (kind === 'core') {
+      view.add(this.makeShadow(26, 12, 13));
+      view.add(this.add.circle(0, 0, 15, COLORS.amber, 0.22));
+      view.add(this.add.circle(0, 0, 9, COLORS.amber).setStrokeStyle(2, COLORS.white));
     } else {
       view.add(this.makeShadow(22, 10, 11));
       view.add(this.add.circle(0, 0, 14, COLORS.speed, 0.16));
@@ -569,6 +620,7 @@ export class GameScene extends Phaser.Scene {
       collected: this.collected,
       total: this.total,
       timeSec: Math.floor(this.durationMs / 1000),
+      bossHp: this.isBoss ? 100 - (this.collected * 100) / BOSS_CORES : null,
       ...this.hudLie,
     });
   }
@@ -605,6 +657,9 @@ export class GameScene extends Phaser.Scene {
   private drawWalls() {
     const solid = (x: number, y: number) => this.walls[y]?.[x] !== false;
     const inset = 4;
+    const paint = this.isBoss
+      ? { top: COLORS.bossWall, fake: COLORS.bossFakeWall, front: COLORS.bossWallFront, line: COLORS.bossWallLine }
+      : { top: COLORS.wall, fake: COLORS.fakeWall, front: COLORS.wallFront, line: COLORS.wallLine };
     this.mazeLayer.removeAll(true);
 
     const shade = this.add.graphics();
@@ -634,13 +689,13 @@ export class GameScene extends Phaser.Scene {
         const left = solid(x - 1, y);
         const right = solid(x + 1, y);
         const top = down ? TILE : TILE - WALL_HEIGHT; // height of the top face
-        g.fillStyle(this.openWalls.has(key(x, y)) ? COLORS.fakeWall : COLORS.wall, 1);
+        g.fillStyle(this.openWalls.has(key(x, y)) ? paint.fake : paint.top, 1);
         g.fillRect(px, py, TILE, top);
         if (!down) {
-          g.fillStyle(COLORS.wallFront, 1);
+          g.fillStyle(paint.front, 1);
           g.fillRect(px, py + top, TILE, WALL_HEIGHT);
         }
-        g.lineStyle(1.5, COLORS.wallLine, 1);
+        g.lineStyle(1.5, paint.line, 1);
         const x0 = px + (left ? 0 : inset);
         const x1 = px + TILE - (right ? 0 : inset);
         const y0 = py + (up ? 0 : inset);
@@ -697,7 +752,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private burst(item: Item) {
-    const tint = { coin: COLORS.amber, gem: COLORS.gem, speed: COLORS.speed }[item.kind];
+    const tint = { coin: COLORS.amber, gem: COLORS.gem, speed: COLORS.speed, core: COLORS.amber }[item.kind];
     this.sparks.setParticleTint(tint);
     this.sparks.explode(item.kind === 'coin' ? 6 : 14, item.view.x, item.view.y);
   }
@@ -726,6 +781,13 @@ export class GameScene extends Phaser.Scene {
     e.body = this.add.container(0, 0, [body, ...whites, ...e.pupils, e.zzz]);
     e.shadow = this.makeShadow(28, 12, 13);
     e.view = this.add.container(0, 0, [e.shadow, e.body]);
+    if (this.isBoss) {
+      const crown = this.add.graphics().fillStyle(COLORS.amber, 1);
+      crown.fillRect(-7, -15, 14, 4);
+      [-7, -2, 3].forEach((x) => crown.fillTriangle(x, -14, x + 4, -14, x + 2, -21));
+      e.body.add(crown);
+      e.view.setScale(1.7);
+    }
     this.levelLayer.add(e.view);
     return e;
   }

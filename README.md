@@ -19,13 +19,14 @@ Other scripts: `npm run typecheck`, `npm run build`, and `npm run db:seed --pref
 | --- | --- |
 | Arrow keys or WASD | Move. Press early to queue the next turn |
 | Esc or P | Pause and resume |
+| Shift+B | Jump to the boss for practice. These runs are not saved |
 | On-screen D-pad | Move on touch screens |
 
 ## Rules
 
 - Coins are worth 10 points, power gems 50.
 - Getting caught costs one of your 3 lives and resets positions. You blink for 1.5 seconds and cannot be caught while you do.
-- Collect every item to finish a level. Finish level 3 to win. Lose all 3 lives and the run is over.
+- Collect every item to finish a level. After level 3 comes the Troll King: collect 4 power cores to win. Lose all 3 lives and the run is over.
 - Finished runs are saved automatically. Quitting from the pause menu discards the run.
 
 | Level | Enemies | Enemy speed (player is 6.6 tiles per second) |

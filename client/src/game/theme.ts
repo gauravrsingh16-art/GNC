@@ -10,6 +10,10 @@ export const COLORS = {
   fakeWall: 0x293752,
   wallLine: 0x4a6390,
   wallFront: 0x141c2c, // the wall color in shade
+  bossWall: 0x7a1d2b,
+  bossFakeWall: 0x842536,
+  bossWallFront: 0x4a0f18,
+  bossWallLine: 0xb5404f,
   amber: 0xfbbf24,
   gem: 0xffd97a,
   enemy: [0xff6154, 0xe5484d, 0xff8a65],

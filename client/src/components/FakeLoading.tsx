@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MAX_LEVEL } from '../../../shared/types';
 import { fireUiTroll } from '../game/trolls/registry';
 
 // Races to 99 percent, stalls for 1.5 seconds, then admits there was nothing to load.
@@ -27,7 +28,7 @@ export function FakeLoading({ level, onDone }: { level: number; onDone: () => vo
   }, []);
   return (
     <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-ink">
-      <p className="font-mono text-sm">{pct === 99 ? 'Almost there...' : `Loading level ${level}`}</p>
+      <p className="font-mono text-sm">{pct === 99 ? 'Almost there...' : level > MAX_LEVEL ? 'Loading final challenge' : `Loading level ${level}`}</p>
       <div className="h-2 w-64 overflow-hidden rounded-sm border border-line bg-panel">
         <div className="h-full bg-amber" style={{ width: `${pct}%` }} />
       </div>
