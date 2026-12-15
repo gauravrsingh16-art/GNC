@@ -97,7 +97,7 @@ function GameView({ onEnd }: { onEnd: (r: RunEnd) => void }) {
   };
 
   return (
-    <div className="mx-auto flex w-full flex-col px-2" style={{ maxWidth: `max(336px, calc((100dvh - ${hud.bossHp === null ? 144 : 212}px) * 1.4))` }}>
+    <div className="mx-auto flex w-full flex-col px-2" style={{ maxWidth: `max(336px, calc((100dvh - ${hud.bossHp === null ? 144 : 248}px) * 1.4))` }}>
       <HudBar hud={hud} canPause={phase === 'playing'} onPause={() => bus.emit('cmd:pause')} />
       {hud.bossHp !== null && <BossBar hp={hud.bossHp} />}
       <div className="relative w-full overflow-hidden rounded-md border border-line" style={{ aspectRatio: '672 / 480' }}>
@@ -115,6 +115,7 @@ function GameView({ onEnd }: { onEnd: (r: RunEnd) => void }) {
         )}
         {phase === 'loading' && !loaded && <FakeLoading key={level} level={level} onDone={() => setLoaded(true)} />}
       </div>
+      {hud.bossHp !== null && <p className="py-2 text-center text-sm text-mute">Boss defeated = victory</p>}
       <DPad />
     </div>
   );

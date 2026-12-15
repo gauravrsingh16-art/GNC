@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { Enemy, GameScene } from './GameScene';
 import { DIRS, type Dir } from './grid';
-import { COLORS, TILE } from './theme';
+import { COLORS, COLS, ROWS, TILE } from './theme';
 import { sfx } from '../lib/sound';
 
 const FIREBALL_EVERY = 4000;
@@ -32,7 +32,39 @@ export class BossFight {
   constructor(
     private scene: GameScene,
     readonly boss: Enemy,
-  ) {}
+  ) {
+    this.buildScenery();
+  }
+
+  // Rising embers, flames around the boss and glowing eyes. Particles only, no effect on play.
+  private buildScenery() {
+    const { scene, boss } = this;
+    scene.addToLevel(
+      scene.add.particles(0, 0, 'fire', {
+        x: { min: TILE, max: (COLS - 1) * TILE },
+        y: { min: TILE * 2, max: (ROWS - 1) * TILE },
+        speedX: { min: -6, max: 6 },
+        speedY: { min: -32, max: -14 },
+        lifespan: { min: 2200, max: 3800 },
+        scale: { start: 0.11, end: 0.03 },
+        alpha: { start: 0.75, end: 0 },
+        frequency: 80,
+      }),
+    );
+    const aura = scene.add.particles(0, 0, 'fire', {
+      x: { min: -9, max: 9 },
+      y: { min: 2, max: 10 },
+      speedY: { min: -48, max: -22 },
+      lifespan: { min: 250, max: 520 },
+      scale: { start: 0.26, end: 0.04 },
+      alpha: { start: 0.7, end: 0 },
+      frequency: 45,
+    });
+    boss.view.addAt(aura, 1); // above his shadow, behind his body
+    boss.whites.forEach((eye) => eye.setFillStyle(COLORS.flame));
+    const glow = boss.whites.map((eye) => scene.add.image(eye.x, eye.y, 'fire').setDisplaySize(17, 17).setAlpha(0.75));
+    glow.forEach((g) => boss.body.addAt(g, 1));
+  }
 
   // He stands still while winding up a slam, so he can never block the way out.
   get holding() {

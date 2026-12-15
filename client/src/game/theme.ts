@@ -14,6 +14,7 @@ export const COLORS = {
   bossFakeWall: 0x842536,
   bossWallFront: 0x4a0f18,
   bossWallLine: 0xb5404f,
+  floorCrack: 0x7a1420,
   danger: 0xff3b30,
   flame: 0xff8a1f,
   amber: 0xfbbf24,

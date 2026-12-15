@@ -17,6 +17,11 @@
   from { opacity: 0; transform: translateY(-8px); }
 }
 .toast { animation: toast-in 160ms ease-out; }
+@keyframes boss-hit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.boss-hit { animation: boss-hit 350ms ease-out forwards; }
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: none; }
 }

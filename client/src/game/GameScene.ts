@@ -38,6 +38,7 @@ export class Enemy extends Mover {
   view: Phaser.GameObjects.Container;
   body: Phaser.GameObjects.Container; // hovers above the shadow
   shadow: Phaser.GameObjects.Image;
+  whites: Phaser.GameObjects.Arc[] = [];
   pupils: Phaser.GameObjects.Arc[] = [];
   zzz: Phaser.GameObjects.Text;
   constructor(
@@ -712,6 +713,8 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
+    if (this.isBoss) this.drawFloorCracks(shade);
+
     for (let y = 0; y < ROWS; y++) {
       const g = this.add.graphics();
       this.mazeLayer.add(g);
@@ -755,7 +758,36 @@ export class GameScene extends Phaser.Scene {
           g.lineBetween(ex - sx * inset, ey, ex - sx * inset, cy);
           g.lineBetween(ex, cy, ex - sx * inset, cy);
         }
+        if (this.isBoss && (x * 7 + y * 5) % 3 === 0) this.drawGlowCrack(g, px, py, top, x * 31 + y * 17);
       }
+    }
+  }
+
+  // A jagged line as a list of points. Same seed, same crack, so the arena always looks alike.
+  private crack(x: number, y: number, angle: number, steps: number, length: number, seed: number) {
+    const rnd = new Phaser.Math.RandomDataGenerator([String(seed)]);
+    const points = [new Phaser.Math.Vector2(x, y)];
+    for (let i = 0; i < steps; i++) {
+      const a = angle + rnd.realInRange(-0.9, 0.9);
+      const last = points[points.length - 1];
+      points.push(new Phaser.Math.Vector2(last.x + Math.cos(a) * length, last.y + Math.sin(a) * length));
+    }
+    return points;
+  }
+
+  private drawGlowCrack(g: Phaser.GameObjects.Graphics, px: number, py: number, height: number, seed: number) {
+    const points = this.crack(px + 6, py + height / 2, 0, 4, 5.5, seed).map(
+      (p) => new Phaser.Math.Vector2(p.x, Phaser.Math.Clamp(p.y, py + 6, py + height - 6)),
+    );
+    g.lineStyle(5, COLORS.flame, 0.16).strokePoints(points);
+    g.lineStyle(1.2, COLORS.flame, 0.95).strokePoints(points);
+  }
+
+  private drawFloorCracks(g: Phaser.GameObjects.Graphics) {
+    for (let i = 0; i < 16; i++) {
+      const x = TILE * (2 + ((i * 47) % 170) / 10);
+      const y = TILE * (1.6 + ((i * 83) % 118) / 10);
+      g.lineStyle(1.4, COLORS.floorCrack, 0.6).strokePoints(this.crack(x, y, i * 1.3, 6, 12, i + 1));
     }
   }
 
@@ -825,13 +857,13 @@ export class GameScene extends Phaser.Scene {
     body.fillRoundedRect(-11, -10, 22, 21, 5);
     body.fillTriangle(-11, -5, -11, -15, -3, -9);
     body.fillTriangle(11, -5, 11, -15, 3, -9);
-    const whites = [-5, 5].map((x) => this.add.circle(x, -1, 4, COLORS.white));
+    e.whites = [-5, 5].map((x) => this.add.circle(x, -1, 4, COLORS.white));
     e.pupils = [-5, 5].map((x) => this.add.circle(x, -1, 2, COLORS.ink));
     e.zzz = this.add
       .text(8, -24, 'zzz', { fontFamily: '"JetBrains Mono Variable", monospace', fontSize: '12px', color: '#f5f7fb' })
       .setResolution(RENDER_SCALE * 2)
       .setVisible(false);
-    e.body = this.add.container(0, 0, [body, ...whites, ...e.pupils, e.zzz]);
+    e.body = this.add.container(0, 0, [body, ...e.whites, ...e.pupils, e.zzz]);
     e.shadow = this.makeShadow(28, 12, 13);
     e.view = this.add.container(0, 0, [e.shadow, e.body]);
     if (this.isBoss) {
