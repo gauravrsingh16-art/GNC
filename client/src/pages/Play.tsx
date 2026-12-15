@@ -96,7 +96,7 @@ function GameView({ onEnd }: { onEnd: (r: GameResult) => void }) {
 
   return (
     <div className="mx-auto flex w-full flex-col px-2" style={{ maxWidth: 'max(336px, calc((100dvh - 144px) * 1.4))' }}>
-      <HudBar hud={hud} onPause={() => bus.emit('cmd:pause')} />
+      <HudBar hud={hud} canPause={phase === 'playing'} onPause={() => bus.emit('cmd:pause')} />
       <div className="relative w-full overflow-hidden rounded-md border border-line" style={{ aspectRatio: '672 / 480' }}>
         <div ref={host} className="absolute inset-0" />
         {overlay && phase === 'playing' && <OverlayCard overlay={overlay} />}

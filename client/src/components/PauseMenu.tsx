@@ -7,20 +7,26 @@ export function PauseMenu({ onResume, onQuit }: { onResume: () => void; onQuit: 
   const [swapped, setSwapped] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const done = useRef(false);
+  const swappedAt = useRef(0);
 
   const onHover = (e: React.PointerEvent) => {
     if (done.current || e.pointerType !== 'mouse') return;
     done.current = true;
+    swappedAt.current = Date.now();
     setSwapped(true);
     fireUiTroll('pause-swap');
   };
+  // A click already on its way when the buttons swap would hit the wrong one, so it is ignored.
+  const press = (action: () => void) => () => {
+    if (Date.now() - swappedAt.current > 400) action();
+  };
   const resume = (
-    <button key="resume" className="btn-primary w-full" onPointerEnter={onHover} onClick={onResume}>
+    <button key="resume" className="btn-primary w-full" onPointerEnter={onHover} onClick={press(onResume)}>
       <Play size={16} /> Resume
     </button>
   );
   const quit = (
-    <button key="quit" className="btn w-full" onPointerEnter={onHover} onClick={() => (confirm ? onQuit() : setConfirm(true))}>
+    <button key="quit" className="btn w-full" onPointerEnter={onHover} onClick={press(() => (confirm ? onQuit() : setConfirm(true)))}>
       <LogOut size={16} /> {confirm ? 'Quit and lose this run?' : 'Quit'}
     </button>
   );

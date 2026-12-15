@@ -10,7 +10,7 @@ const Cell = ({ label, children }: { label: string; children: React.ReactNode })
   </div>
 );
 
-export function HudBar({ hud, onPause }: { hud: Hud; onPause: () => void }) {
+export function HudBar({ hud, canPause, onPause }: { hud: Hud; canPause: boolean; onPause: () => void }) {
   return (
     <div className="flex items-center justify-between gap-3 py-2" data-testid="hud">
       <Cell label="Score">
@@ -28,7 +28,7 @@ export function HudBar({ hud, onPause }: { hud: Hud; onPause: () => void }) {
         {hud.collected}/{hud.total}
       </Cell>
       <Cell label="Time">{fmtTime(hud.timeSec)}</Cell>
-      <button className="btn w-10 px-0" onClick={onPause} aria-label="Pause">
+      <button className="btn w-10 px-0" onClick={onPause} disabled={!canPause} aria-label="Pause">
         <Pause size={16} />
       </button>
     </div>

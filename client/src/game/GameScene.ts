@@ -139,7 +139,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   setPaused(paused: boolean) {
-    if (this.state !== 'running' || this.frozen || paused === this.isPaused) return;
+    if (this.state !== 'running' || paused === this.isPaused) return;
     this.isPaused = paused;
     if (paused) this.tweens.pauseAll();
     else this.tweens.resumeAll();
