@@ -43,7 +43,7 @@ misc.get('/leaderboard', h(async (req, res) => {
 misc.get('/stats/global', h(async (_req, res) => {
   const [games, players, wins, agg, top] = await Promise.all([
     prisma.gameSession.count(),
-    prisma.player.count(),
+    prisma.player.count({ where: { sessions: { some: {} } } }),
     prisma.gameSession.count({ where: { won: true } }),
     prisma.gameSession.aggregate({ _max: { score: true } }),
     prisma.trollEvent.groupBy({ by: ['trollId'], _count: { trollId: true }, orderBy: { _count: { trollId: 'desc' } }, take: 1 }),

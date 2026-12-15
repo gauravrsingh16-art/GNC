@@ -7,11 +7,11 @@ A browser maze game. Collect every item in three mazes while enemies hunt you do
 Requires Node 20 or newer.
 
 ```
-npm run setup   # installs everything, creates the SQLite database, seeds it
+npm run setup   # installs everything, creates the SQLite database, adds the levels
 npm run dev     # API on http://localhost:4000, game on http://localhost:5173
 ```
 
-Other scripts: `npm run typecheck`, `npm run build`, and `npm run db:seed --prefix server` to reset the data (this deletes all saved runs).
+Other scripts: `npm run typecheck`, `npm run build`, and `npm run db:seed --prefix server` to reload the levels after editing them (saved runs are kept).
 
 ## Controls
 
@@ -91,7 +91,7 @@ SQLite through Prisma, stored in `server/prisma/dev.db`.
 - **GameSession**: id, playerId, score, levelReached, itemsCollected, livesLeft, durationSec, won, timesTrolled, createdAt
 - **TrollEvent**: id, sessionId, trollId, createdAt
 
-The seed adds 8 sample players with generated runs, so the leaderboard and global stats include sample data until you remove it.
+The seed only writes the 3 levels. Every player, score and statistic in the app comes from real games.
 
 Level layouts live in `shared/levels.ts`. After editing them, run `npx tsx prisma/verify-levels.ts` inside `server` to check that every tile is reachable, then reseed.
 

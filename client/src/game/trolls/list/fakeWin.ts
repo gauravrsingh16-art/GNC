@@ -5,7 +5,7 @@ export const fakeWin: Troll = {
   name: 'Fake Win',
   description: 'Celebrates your victory, then puts one more coin in the maze.',
   trigger: 'onNearWin',
-  chance: 0.85,
+  chance: 1,
   cooldownMs: 0,
   oncePerLevel: true,
   priority: true,

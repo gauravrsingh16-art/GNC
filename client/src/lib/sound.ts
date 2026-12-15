@@ -13,36 +13,41 @@ function ctx() {
   return ac;
 }
 
+// One soft note: quick fade in (no click), low-pass filter (no harsh edge), smooth fade out.
 function tone(freq: number, dur: number, opts: { type?: OscillatorType; to?: number; delay?: number; vol?: number } = {}) {
   const c = ctx();
   if (!c) return;
-  const { type = 'square', to, delay = 0, vol = 0.05 } = opts;
+  const { type = 'sine', to, delay = 0, vol = 0.05 } = opts;
   const t = c.currentTime + delay;
   const osc = c.createOscillator();
+  const filter = c.createBiquadFilter();
   const gain = c.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, t);
   if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
-  gain.gain.setValueAtTime(vol, t);
+  filter.type = 'lowpass';
+  filter.frequency.value = 1600;
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(vol, t + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(gain).connect(c.destination);
+  osc.connect(filter).connect(gain).connect(c.destination);
   osc.start(t);
   osc.stop(t + dur + 0.02);
 }
 
 export const sfx = {
-  coin: () => tone(880, 0.07, { to: 1180, vol: 0.03 }),
+  coin: () => tone(784, 0.08, { to: 988, vol: 0.035 }),
   gem: () => {
-    tone(660, 0.1);
-    tone(990, 0.16, { delay: 0.08 });
+    tone(659, 0.1, { vol: 0.05 });
+    tone(988, 0.16, { delay: 0.07, vol: 0.05 });
   },
-  hurt: () => tone(320, 0.4, { type: 'sawtooth', to: 70, vol: 0.07 }),
-  bump: () => tone(140, 0.12, { type: 'triangle', to: 70, vol: 0.14 }),
-  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, { delay: i * 0.11 })),
-  lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.26, { delay: i * 0.18, type: 'triangle', vol: 0.1 })),
-  // The "wah wah" of disappointment.
+  hurt: () => tone(260, 0.28, { type: 'triangle', to: 90, vol: 0.09 }),
+  bump: () => tone(150, 0.1, { to: 80, vol: 0.1 }),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, { delay: i * 0.09, vol: 0.06 })),
+  lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, { delay: i * 0.14, type: 'triangle', vol: 0.06 })),
+  // A quiet two-note "wah wah". Kept low because it plays more often than anything except coins.
   troll: () => {
-    tone(330, 0.24, { type: 'sawtooth', to: 290, vol: 0.05 });
-    tone(290, 0.45, { type: 'sawtooth', to: 190, delay: 0.26, vol: 0.05 });
+    tone(311, 0.16, { type: 'triangle', to: 277, vol: 0.045 });
+    tone(262, 0.28, { type: 'triangle', to: 196, delay: 0.17, vol: 0.045 });
   },
 };

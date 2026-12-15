@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import type { Period } from '../../../shared/types';
+import { EmptyState } from '../components/EmptyState';
 import { api, useLoad } from '../lib/api';
 import { settings } from '../lib/settings';
 
@@ -33,7 +34,11 @@ export default function Leaderboard() {
       <div className="card mt-6 min-h-64 overflow-x-auto">
         {error && <p className="p-6 text-coral">{error}</p>}
         {!data && !error && <p className="p-6 text-mute">Loading scores</p>}
-        {data?.length === 0 && <p className="p-6 text-mute">No runs in this period yet. Finish a game to take first place.</p>}
+        {data?.length === 0 && (
+          <EmptyState title={period === 'all' ? 'No games yet. Be the first on the board.' : `No games ${period === 'today' ? 'today' : 'this week'} yet.`}>
+            Finish a run and your score is saved here automatically.
+          </EmptyState>
+        )}
         {data?.length > 0 && (
           <table className="w-full text-left text-sm">
             <thead className="text-mute">

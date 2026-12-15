@@ -18,7 +18,7 @@ export function TrollToast() {
     };
   }, []);
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-2 z-50 flex justify-center px-4">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-2 z-50 mx-auto flex max-w-5xl justify-center px-4 lg:justify-start lg:pl-32">
       {toast && (
         <div key={toast.n} className="toast flex items-center gap-3 rounded-md border border-ink bg-troll px-4 py-2 text-ink">
           <span className="font-mono text-sm font-extrabold">TROLLED</span>

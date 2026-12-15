@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { EmptyState } from '../components/EmptyState';
 import { trollName } from '../game/trolls/registry';
 import { api, fmtDate, fmtTime, useLoad } from '../lib/api';
 import { settings } from '../lib/settings';
@@ -55,9 +56,8 @@ export default function Profile() {
         ))}
       </dl>
       {history.length === 0 ? (
-        <div className="card mt-4 p-6">
-          <p className="text-mute">No finished games yet. Charts appear after your first run.</p>
-          <Link to="/" className="btn mt-4">Play a game</Link>
+        <div className="card mt-4">
+          <EmptyState title="No games yet">Your score chart and most common trolls appear after your first run.</EmptyState>
         </div>
       ) : (
         <>
@@ -80,7 +80,7 @@ export default function Profile() {
                 <BarChart data={trolls} layout="vertical" margin={{ top: 0, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke="#1d2230" horizontal={false} />
                   <XAxis type="number" allowDecimals={false} {...axis} />
-                  <YAxis type="category" dataKey="name" width={136} interval={0} {...axis} axisLine={false} />
+                  <YAxis type="category" dataKey="name" width={152} interval={0} {...axis} axisLine={false} />
                   <Tooltip {...tip} cursor={{ fill: '#1d2230' }} />
                   <Bar dataKey="count" name="Times" fill="#b6f82f" barSize={14} radius={[0, 3, 3, 0]} isAnimationActive={false} />
                 </BarChart>
