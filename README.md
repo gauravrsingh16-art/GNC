@@ -26,7 +26,8 @@ Other scripts: `npm run typecheck`, `npm run build`, and `npm run db:seed --pref
 
 - Coins are worth 10 points, power gems 50.
 - Getting caught costs one of your 3 lives and resets positions. You blink for 1.5 seconds and cannot be caught while you do.
-- Collect every item to finish a level. After level 3 comes the Troll King: collect 4 power cores to win. Lose all 3 lives and the run is over.
+- Collect every item to finish a level. After level 3 comes the Troll King: collect power cores to bring his health to 0 and win.
+- From 50% health he throws fireballs. From 25% he is 15% faster and slams the ground. Leave the red circle before it closes. Lose all 3 lives and the run is over.
 - Finished runs are saved automatically. Quitting from the pause menu discards the run.
 
 | Level | Enemies | Enemy speed (player is 6.6 tiles per second) |
@@ -53,6 +54,9 @@ Other scripts: `npm run typecheck`, `npm run build`, and `npm run db:seed --pref
 | `pause-swap` | Resume and Quit swap places on first hover | onUI |
 | `fake-loading` | Loading stalls at 99% for 1.5s | onUI |
 | `troll-toggle` | "Disable Troll Mode" turns itself back on | onUI |
+| `fake-defeat` | The boss falls, then gets back up with 10% health and one more core appears. Once per fight | onNearWin |
+| `decoy-core` | One power core per fight is fake and reverses your controls for 3s | onPickup |
+| `boss-taunts` | The boss comments on your performance every 10s | onLevelStart |
 
 Fairness rules in the code:
 

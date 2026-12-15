@@ -14,6 +14,9 @@ import { movingPlayButton } from './list/movingPlayButton';
 import { pauseSwap } from './list/pauseSwap';
 import { fakeLoading } from './list/fakeLoading';
 import { trollToggle } from './list/trollToggle';
+import { fakeDefeat } from './list/fakeDefeat';
+import { decoyCore } from './list/decoyCore';
+import { bossTaunts } from './list/bossTaunts';
 
 // To add a troll: create one file in ./list and add it here.
 export const TROLLS: Troll[] = [
@@ -31,6 +34,9 @@ export const TROLLS: Troll[] = [
   pauseSwap,
   fakeLoading,
   trollToggle,
+  fakeDefeat,
+  decoyCore,
+  bossTaunts,
 ];
 
 export const trollName = (id: string) => TROLLS.find((t) => t.id === id)?.name ?? id;

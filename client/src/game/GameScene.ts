@@ -346,7 +346,11 @@ export class GameScene extends Phaser.Scene {
     if (item.kind === 'coin') sfx.coin();
     else sfx.gem();
 
-    if (item.kind === 'core') return this.hitBoss();
+    if (item.kind === 'core') {
+      const decoy = item.trollId && this.trolls.trigger('onPickup', item);
+      if (!decoy) this.hitBoss();
+      return;
+    }
 
     if (item.counts) {
       this.score += item.kind === 'gem' ? 50 : 10;
@@ -392,8 +396,23 @@ export class GameScene extends Phaser.Scene {
   }
 
   private defeatBoss() {
+    this.playVictory();
+    this.after(1600, () => this.endRun(true));
+  }
+
+  // The boss topples and the arena fills with sparks. Shared by the real ending and the fake one.
+  playVictory() {
+    this.frozen = true;
+    this.trolls.clearActive();
+    this.boss.fall();
     sfx.win();
-    this.endRun(true);
+    const { x, y } = this.enemies[0].view;
+    [COLORS.amber, COLORS.flame, COLORS.gem, COLORS.danger, COLORS.amber].forEach((tint, i) =>
+      this.after(i * 150, () => {
+        this.sparks.setParticleTint(tint);
+        this.sparks.explode(26, x + Phaser.Math.Between(-70, 70), y + Phaser.Math.Between(-60, 40));
+      }),
+    );
   }
 
   // ---------- Enemies ----------
@@ -904,6 +923,7 @@ export class GameScene extends Phaser.Scene {
         pupil.setScale(1, e.asleep ? 0.3 : 1);
       });
     }
+    this.boss?.animate();
     for (const item of this.items.values()) {
       item.view.setScale(1 + 0.14 * Math.sin(time / 260 + (item.x + item.y) * 0.5));
     }

@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { Enemy, GameScene } from './GameScene';
 import { DIRS, type Dir } from './grid';
-import { COLORS, COLS, ROWS, TILE } from './theme';
+import { COLORS, COLS, RENDER_SCALE, ROWS, TILE } from './theme';
 import { sfx } from '../lib/sound';
 
 const FIREBALL_EVERY = 4000;
@@ -27,6 +27,8 @@ export class BossFight {
   private fireballs: Fireball[] = [];
   private fireIn = FIREBALL_EVERY;
   private slamIn = SLAM_EVERY;
+  private aura: Phaser.GameObjects.Particles.ParticleEmitter;
+  private bubble: Phaser.GameObjects.Container | null = null;
   private slam: { x: number; y: number; left: number; view: Phaser.GameObjects.Container; fill: Phaser.GameObjects.Arc } | null = null;
 
   constructor(
@@ -51,7 +53,7 @@ export class BossFight {
         frequency: 80,
       }),
     );
-    const aura = scene.add.particles(0, 0, 'fire', {
+    this.aura = scene.add.particles(0, 0, 'fire', {
       x: { min: -9, max: 9 },
       y: { min: 2, max: 10 },
       speedY: { min: -48, max: -22 },
@@ -60,7 +62,7 @@ export class BossFight {
       alpha: { start: 0.7, end: 0 },
       frequency: 45,
     });
-    boss.view.addAt(aura, 1); // above his shadow, behind his body
+    boss.view.addAt(this.aura, 1); // above his shadow, behind his body
     boss.whites.forEach((eye) => eye.setFillStyle(COLORS.flame));
     const glow = boss.whites.map((eye) => scene.add.image(eye.x, eye.y, 'fire').setDisplaySize(17, 17).setAlpha(0.75));
     glow.forEach((g) => boss.body.addAt(g, 1));
@@ -109,6 +111,50 @@ export class BossFight {
     this.slam = null;
     this.fireIn = 2000;
     this.slamIn = 1500;
+  }
+
+  fall() {
+    this.reset();
+    this.bubble?.setVisible(false);
+    this.aura.stop();
+    this.scene.tweens.add({ targets: this.boss.body, angle: 90, alpha: 0.55, duration: 500, ease: 'Bounce.easeOut' });
+  }
+
+  revive(hp: number) {
+    this.hp = hp;
+    this.scene.emitHud();
+    this.scene.cameras.main.shake(450, 0.01);
+    sfx.roar();
+    this.aura.start();
+    this.scene.tweens.add({ targets: this.boss.body, angle: 0, alpha: 1, duration: 600, ease: 'Back.easeOut' });
+  }
+
+  // A short speech bubble that follows him.
+  say(text: string) {
+    this.bubble?.destroy();
+    const { add } = this.scene;
+    const label = add
+      .text(0, 0, text, { fontFamily: '"Inter Variable", sans-serif', fontSize: '13px', fontStyle: '600', color: '#0b0d12' })
+      .setOrigin(0.5)
+      .setResolution(RENDER_SCALE * 2);
+    const w = label.width + 18;
+    const box = add.graphics().fillStyle(COLORS.white, 1).fillRoundedRect(-w / 2, -13, w, 26, 5);
+    const bubble = this.scene.addToLevel(add.container(0, 0, [box, label]));
+    bubble.setSize(w, 26);
+    this.bubble = bubble;
+    this.animate();
+    this.scene.after(2400, () => {
+      bubble.destroy();
+      if (this.bubble === bubble) this.bubble = null;
+    });
+  }
+
+  // Keeps the bubble above him and inside the arena.
+  animate() {
+    if (!this.bubble) return;
+    const { x, y } = this.boss.view;
+    const half = this.bubble.width / 2 + 4;
+    this.bubble.setPosition(Math.min(Math.max(x, half), COLS * TILE - half), y > 90 ? y - 56 : y + 44);
   }
 
   // Runs only while the game is live, so pauses and overlays hold every attack.
