@@ -34,12 +34,14 @@ export default function Profile() {
   if (!data) return <p className="page text-mute">Loading profile</p>;
 
   const { stats, history } = data;
-  const cards: [string, number][] = [
+  const cards: [string, string | number][] = [
     ['Games', stats.games],
     ['Best score', stats.bestScore],
     ['Wins', stats.wins],
     ['Highest level', stats.highestLevel],
     ['Times trolled', stats.totalTrolled],
+    ['Boss defeats', stats.bossDefeats],
+    ['Best boss time', stats.bestBossTimeSec === null ? 'None' : fmtTime(stats.bestBossTimeSec)],
   ];
   const scores = [...history].reverse().map((h, i) => ({ run: i + 1, score: h.score, date: fmtDate(h.createdAt) }));
   const trolls = stats.trollCounts.slice(0, 8).map((t) => ({ name: trollName(t.trollId), count: t.count }));
@@ -47,7 +49,7 @@ export default function Profile() {
   return (
     <div className="page">
       <h1 className="text-3xl font-bold">{stats.player.username}</h1>
-      <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {cards.map(([k, v]) => (
           <div key={k} className="card p-4">
             <dt className="text-sm text-mute">{k}</dt>

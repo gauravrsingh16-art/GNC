@@ -62,6 +62,7 @@ export class GameScene extends Phaser.Scene {
   levelIndex = 0;
   itemsCollected = 0;
   durationMs = 0;
+  private bossStartMs = 0;
   practice = false; // reached the boss with Shift+B
 
   // Level state
@@ -195,6 +196,7 @@ export class GameScene extends Phaser.Scene {
     this.boss = null;
     if (this.isBoss) {
       this.boss = new BossFight(this, this.enemies[0]);
+      this.bossStartMs = this.durationMs;
       this.lives = Math.max(this.lives, BOSS_MIN_LIVES);
       this.total = BOSS_CORES;
     }
@@ -252,6 +254,9 @@ export class GameScene extends Phaser.Scene {
         itemsCollected: this.itemsCollected,
         livesLeft: this.lives,
         durationSec: Math.max(1, Math.ceil(this.durationMs / 1000)),
+        bossReached: this.isBoss,
+        bossDefeated: this.isBoss && won,
+        bossTimeSec: this.isBoss ? Math.max(1, Math.ceil((this.durationMs - this.bossStartMs) / 1000)) : null,
       },
       boss: this.isBoss,
       practice: this.practice,

@@ -27,7 +27,7 @@ players.get('/:id', h(async (req, res) => {
   const id = parseId(req.params.id);
   const player = await prisma.player.findUnique({ where: { id } });
   if (!player) throw new HttpError(404, 'Player not found');
-  const [agg, wins, trollGroups] = await Promise.all([
+  const [agg, wins, trollGroups, boss] = await Promise.all([
     prisma.gameSession.aggregate({
       where: { playerId: id },
       _count: true,
@@ -41,6 +41,7 @@ players.get('/:id', h(async (req, res) => {
       _count: { trollId: true },
       orderBy: { _count: { trollId: 'desc' } },
     }),
+    prisma.gameSession.aggregate({ where: { playerId: id, bossDefeated: true }, _count: true, _min: { bossTimeSec: true } }),
   ]);
   return ok(res, {
     player,
@@ -49,6 +50,8 @@ players.get('/:id', h(async (req, res) => {
     wins,
     highestLevel: agg._max.levelReached ?? 0,
     totalTrolled: agg._sum.timesTrolled ?? 0,
+    bossDefeats: boss._count,
+    bestBossTimeSec: boss._min.bossTimeSec,
     trollCounts: trollGroups.map((g) => ({ trollId: g.trollId, count: g._count.trollId })),
   });
 }));

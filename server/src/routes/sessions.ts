@@ -14,6 +14,9 @@ const schema = z.object({
   livesLeft: z.number().int().min(0).max(MAX_LIVES),
   durationSec: z.number().int().min(1).max(60 * 60 * 6),
   won: z.boolean(),
+  bossReached: z.boolean().default(false),
+  bossDefeated: z.boolean().default(false),
+  bossTimeSec: z.number().int().min(1).max(60 * 60 * 6).nullable().default(null),
   trollEvents: z.array(z.string().regex(/^[a-z0-9-]{2,40}$/, 'Invalid troll id')).max(500),
 });
 
@@ -32,6 +35,10 @@ sessions.post('/', h(async (req, res) => {
   if (input.won && input.livesLeft === 0) problems.push('cannot win with 0 lives');
   if (!input.won && input.livesLeft > 0 && input.levelReached === MAX_LEVEL && input.itemsCollected >= maxItems) problems.push('inconsistent result');
   if (input.durationSec < Math.floor(input.itemsCollected / 12)) problems.push('duration too short for items collected');
+  if (input.bossReached && input.levelReached !== MAX_LEVEL) problems.push('cannot reach the boss before the final level');
+  if (input.bossDefeated && !(input.bossReached && input.won)) problems.push('beating the boss requires reaching it and winning');
+  if (input.bossReached !== (input.bossTimeSec !== null)) problems.push('bossTimeSec must be set only when the boss was reached');
+  if (input.bossTimeSec !== null && input.bossTimeSec > input.durationSec) problems.push('boss time is longer than the run');
   if (problems.length) throw new HttpError(422, 'Impossible session values', problems);
 
   const player = await prisma.player.findUnique({ where: { id: input.playerId } });

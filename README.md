@@ -93,7 +93,7 @@ SQLite through Prisma, stored in `server/prisma/dev.db`.
 
 - **Player**: id, username (unique), createdAt
 - **Level**: id, number (unique), name, layout, enemyCount, enemySpeed
-- **GameSession**: id, playerId, score, levelReached, itemsCollected, livesLeft, durationSec, won, timesTrolled, createdAt
+- **GameSession**: id, playerId, score, levelReached, itemsCollected, livesLeft, durationSec, won, timesTrolled, bossReached, bossDefeated, bossTimeSec (null if the boss was not reached), createdAt
 - **TrollEvent**: id, sessionId, trollId, createdAt
 
 The seed only writes the 3 levels. Every player, score and statistic in the app comes from real games.

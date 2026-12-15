@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Crown } from 'lucide-react';
 import type { Period } from '../../../shared/types';
 import { EmptyState } from '../components/EmptyState';
 import { api, useLoad } from '../lib/api';
@@ -58,6 +58,7 @@ export default function Leaderboard() {
                     <td className="px-4 py-3">{r.rank}</td>
                     <td className="px-4 py-3">
                       {r.username}
+                      {r.beatBoss && <Crown size={16} className="ml-2 inline align-[-2px] text-amber" aria-label="Beat the Troll King" />}
                       {me && <span className="ml-2 font-sans text-xs">(you)</span>}
                     </td>
                     <td className="px-4 py-3 text-right font-semibold">{r.score}</td>

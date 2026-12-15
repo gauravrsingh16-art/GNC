@@ -36,6 +36,7 @@ export default function Home() {
         ['Players', s.players],
         ['Games', s.games],
         ['Wins', s.wins],
+        ['Boss defeats', s.bossDefeats],
         ['Top score', s.topScore],
         ['Players trolled', `${s.totalTrolls} ${s.totalTrolls === 1 ? 'time' : 'times'}`],
         ['Favorite trick', s.mostCommonTroll ? trollName(s.mostCommonTroll.trollId) : 'None yet'],
@@ -105,7 +106,7 @@ export default function Home() {
       <section aria-label="Global stats" className="mt-auto">
         {stats.error && <p className="text-sm text-mute">Stats unavailable. {stats.error}</p>}
         {s?.games === 0 && <p className="mb-4 text-sm text-slate-300">No games yet. Be the first on the board.</p>}
-        <dl className="grid min-h-[72px] grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-6 sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="grid min-h-[72px] grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-6 sm:grid-cols-4 lg:grid-cols-7">
           {strip.map(([k, v]) => (
             <div key={k}>
               <dt className="text-sm text-mute">{k}</dt>

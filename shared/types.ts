@@ -25,6 +25,8 @@ export interface PlayerStatsDTO {
   wins: number;
   highestLevel: number;
   totalTrolled: number;
+  bossDefeats: number;
+  bestBossTimeSec: number | null;
   trollCounts: { trollId: string; count: number }[];
 }
 
@@ -47,6 +49,9 @@ export interface SessionDTO {
   durationSec: number;
   won: boolean;
   timesTrolled: number;
+  bossReached: boolean;
+  bossDefeated: boolean;
+  bossTimeSec: number | null;
   createdAt: string;
   trolls?: string[];
 }
@@ -59,6 +64,9 @@ export interface CreateSessionInput {
   livesLeft: number;
   durationSec: number;
   won: boolean;
+  bossReached?: boolean;
+  bossDefeated?: boolean;
+  bossTimeSec?: number | null; // time spent in the boss arena
   trollEvents: string[];
 }
 
@@ -67,6 +75,7 @@ export interface LeaderboardRow {
   sessionId: number;
   playerId: number;
   username: string;
+  beatBoss: boolean; // this player has beaten the boss at least once
   score: number;
   levelReached: number;
   won: boolean;
@@ -80,6 +89,7 @@ export interface GlobalStatsDTO {
   wins: number;
   topScore: number;
   totalTrolls: number;
+  bossDefeats: number;
   mostCommonTroll: { trollId: string; count: number } | null;
 }
 

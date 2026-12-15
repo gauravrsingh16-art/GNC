@@ -17,6 +17,9 @@ export interface GameResult {
   itemsCollected: number;
   livesLeft: number;
   durationSec: number;
+  bossReached: boolean;
+  bossDefeated: boolean;
+  bossTimeSec: number | null;
 }
 
 export interface RunEnd {

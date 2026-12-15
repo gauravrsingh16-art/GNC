@@ -34,6 +34,9 @@ model GameSession {
   durationSec    Int
   won            Boolean
   timesTrolled   Int
+  bossReached    Boolean      @default(false)
+  bossDefeated   Boolean      @default(false)
+  bossTimeSec    Int?
   createdAt      DateTime     @default(now())
   trollEvents    TrollEvent[]
 
