@@ -1,0 +1,12 @@
+#startup-splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 24px; background: #0b0d12; color: #f1f5f9; pointer-events: none; animation: splash-out 80ms 720ms both; }
+#startup-splash strong { font: 800 22px/1.2 system-ui, sans-serif; letter-spacing: .18em; }
+#startup-splash small { font: 11px/1.4 ui-monospace, monospace; letter-spacing: .2em; color: #fbbf24; }
+#startup-splash svg { width: 96px; height: 96px; }
+#startup-splash path { stroke-dasharray: 100; stroke-dashoffset: 100; animation: maze-draw 180ms ease-out forwards; }
+#startup-splash path:nth-child(2) { animation-delay: 100ms; }
+#startup-splash path:nth-child(3) { animation-delay: 200ms; }
+#startup-splash path:nth-child(4) { animation-delay: 300ms; }
+.branding-seen #startup-splash { display: none; }
+@keyframes maze-draw { to { stroke-dashoffset: 0; } }
+@keyframes splash-out { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { #startup-splash { display: none; } }
