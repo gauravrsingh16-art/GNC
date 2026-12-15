@@ -18,17 +18,22 @@ export function DodgingButton({ onClick, children }: { onClick: () => void; chil
     const spots = [
       // None of these cover the username field above the button.
       { x: 0, y: 0 }, { x: 180, y: 0 }, { x: 230, y: 0 }, { x: 0, y: 96 }, { x: 180, y: 96 }, { x: 230, y: 96 },
-    ].filter((s) => {
-      const x = home.x + s.x;
-      const y = home.y + s.y;
-      const onScreen = x >= 8 && y >= 64 && x + r.width <= window.innerWidth - 8 && y + r.height <= window.innerHeight - 8;
-      const clear = cx < x - REACH || cx > x + r.width + REACH || cy < y - REACH || cy > y + r.height + REACH;
-      return onScreen && clear;
-    });
-    if (!spots.length) return; // nowhere to go, try again on the next move
+    ].map((s) => ({ ...s, left: home.x + s.x, top: home.y + s.y }))
+      .filter((s) => s.left >= 8 && s.top >= 64 && s.left + r.width <= window.innerWidth - 8 && s.top + r.height <= window.innerHeight - 8);
+    const awayFromCursor = (gap: number) => (s: { left: number; top: number }) =>
+      cx < s.left - gap || cx > s.left + r.width + gap || cy < s.top - gap || cy > s.top + r.height + gap;
+    // Do not come to rest on top of the neighbouring button.
+    const other = document.querySelector('[data-keep-clear]')?.getBoundingClientRect();
+    const free = spots.filter(
+      (s) => !other || s.left >= other.right || s.left + r.width <= other.left || s.top >= other.bottom || s.top + r.height <= other.top,
+    );
+    // Best: well clear of the cursor. Next best: merely not under it. Last resort: any spot clear of the cursor.
+    const choices = [free.filter(awayFromCursor(REACH)), free.filter(awayFromCursor(4)), spots.filter(awayFromCursor(REACH))].find((c) => c.length);
+    if (!choices) return; // nowhere to go, try again on the next move
     dodges.current++;
     readyAt.current = Date.now() + 350;
-    offset.current = spots[Math.floor(Math.random() * spots.length)];
+    const { x, y } = choices[Math.floor(Math.random() * choices.length)];
+    offset.current = { x, y };
     setPos(offset.current);
     fireUiTroll('moving-play-button');
   };
